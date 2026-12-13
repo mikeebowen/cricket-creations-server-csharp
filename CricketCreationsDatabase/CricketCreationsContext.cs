@@ -1,11 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using CricketCreationsDatabase.Models;
-using Microsoft.AspNetCore.Cryptography.KeyDerivation;
 using Microsoft.EntityFrameworkCore;
 
 namespace CricketCreationsDatabase
@@ -91,32 +89,20 @@ public static class ModelBuilderExtensions
 {
     public static void Seed(this ModelBuilder modelBuilder)
     {
-        byte[] salt = new byte[128 / 8];
-        using (var rng = RandomNumberGenerator.Create())
-        {
-            rng.GetBytes(salt);
-        }
-
-        string password =
-            Convert.ToBase64String(KeyDerivation.Pbkdf2(
-            password: "password",
-            salt: salt,
-            prf: KeyDerivationPrf.HMACSHA1,
-            iterationCount: 10000,
-            numBytesRequested: 256 / 8));
+        // Match the existing migration snapshot so model creation never changes seed data.
         modelBuilder.Entity<User>().HasData(
             new User
             {
                 Id = 1,
-                Created = DateTime.Now,
-                LastUpdated = DateTime.Now,
+                Created = new DateTime(2022, 3, 14, 16, 50, 58, 750, DateTimeKind.Local).AddTicks(8365),
+                LastUpdated = new DateTime(2022, 3, 14, 16, 50, 58, 753, DateTimeKind.Local).AddTicks(421),
                 Name = "Michael",
                 Surname = "Test",
                 Email = "michael@example.com",
                 UserName = "tacocat",
                 Role = Role.Administrator,
-                Password = password,
-                Salt = salt,
+                Password = "Tb6tqwRaBXWANRYn9bikXNXXx51PuZXzFTdorvRJHHo=",
+                Salt = new byte[] { 160, 166, 86, 10, 131, 62, 244, 211, 47, 190, 166, 73, 144, 59, 160, 47 },
                 BlogPosts = new List<BlogPost>(),
                 Tags = new List<Tag>(),
                 Pages = new List<Page>(),
