@@ -7,6 +7,7 @@ using CricketCreationsRepository.Interfaces;
 using CricketCreationsRepository.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace CricketCreationsRepository.Repositories
 {
@@ -16,10 +17,10 @@ namespace CricketCreationsRepository.Repositories
         config.CreateMap<Tag, TagDTO>()
                 .ForMember(dest => dest.BlogPosts, opt => opt.MapFrom(tag => tag.BlogPosts.Select(b => _convertToBlogPostDTO(b))))
                 .ReverseMap()
-                .ForMember(dest => dest.BlogPosts, opt => opt.MapFrom(tag => tag.BlogPosts.Select(b => _convertToBlogPost(b)))));
+                .ForMember(dest => dest.BlogPosts, opt => opt.MapFrom(tag => tag.BlogPosts.Select(b => _convertToBlogPost(b)))), NullLoggerFactory.Instance);
 
         private static readonly MapperConfiguration _config2 = new MapperConfiguration(config =>
-            config.CreateMap<BlogPost, BlogPostDTO>().ForMember(dest => dest.Tags, opt => opt.Ignore()).ReverseMap());
+            config.CreateMap<BlogPost, BlogPostDTO>().ForMember(dest => dest.Tags, opt => opt.Ignore()).ReverseMap(), NullLoggerFactory.Instance);
 
         private static readonly IMapper _mapper = _config.CreateMapper();
         private static readonly IMapper _blogPostMapper = _config2.CreateMapper();

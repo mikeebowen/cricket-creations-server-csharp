@@ -7,12 +7,13 @@ using CricketCreations.Interfaces;
 using CricketCreations.Models;
 using CricketCreationsRepository.Interfaces;
 using CricketCreationsRepository.Models;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace CricketCreations.Services
 {
     public class PageService : IPageService
     {
-        private static readonly MapperConfiguration _config = new MapperConfiguration(c => c.CreateMap<Page, PageDTO>().ReverseMap());
+        private static readonly MapperConfiguration _config = new MapperConfiguration(c => c.CreateMap<Page, PageDTO>().ReverseMap(), NullLoggerFactory.Instance);
         private static readonly IMapper _mapper = _config.CreateMapper();
 
         private readonly IPageRepository _pageRepository;
