@@ -51,7 +51,7 @@ namespace CricketCreations
                 });
             }
 
-            services.AddAutoMapper(typeof(Startup).Assembly);
+            services.AddAutoMapper(_ => { }, typeof(Startup).Assembly);
             services.AddTransient<IBlogPostRepository, BlogPostRepository>();
             services.AddTransient<ITagRepository, TagRepository>();
             services.AddTransient<IUserRepository, UserRepository>();

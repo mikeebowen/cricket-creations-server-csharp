@@ -8,6 +8,7 @@ using CricketCreations.Interfaces;
 using CricketCreations.Models;
 using CricketCreationsRepository.Interfaces;
 using CricketCreationsRepository.Models;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace CricketCreations.Services
 {
@@ -27,7 +28,7 @@ namespace CricketCreations.Services
                 .ForMember(dest => dest.Token, options => options.Ignore());
 
             config.CreateMap<UserDTO, NewUser>().ReverseMap().ForAllMembers(opts => opts.Condition((src, dest, srcMember) => srcMember != null));
-        });
+        }, NullLoggerFactory.Instance);
 
         private static readonly IMapper _mapper = _config.CreateMapper();
 

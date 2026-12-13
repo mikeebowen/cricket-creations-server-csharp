@@ -7,6 +7,7 @@ using CricketCreationsRepository.Interfaces;
 using CricketCreationsRepository.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace CricketCreationsRepository.Repositories
 {
@@ -20,10 +21,10 @@ namespace CricketCreationsRepository.Repositories
             .ReverseMap()
             .ForMember(dest => dest.Tags, opt => opt.MapFrom(b => b.Tags.Select(t => _convertToTag(t))))
             .ForMember(dest => dest.Created, opt => opt.Ignore());
-        });
+        }, NullLoggerFactory.Instance);
 
         private static readonly MapperConfiguration _tagConfig = new MapperConfiguration(context =>
-            context.CreateMap<Tag, TagDTO>().ForMember(t => t.BlogPosts, options => options.Ignore()).ReverseMap());
+            context.CreateMap<Tag, TagDTO>().ForMember(t => t.BlogPosts, options => options.Ignore()).ReverseMap(), NullLoggerFactory.Instance);
 
         private static readonly IMapper _mapper = _config.CreateMapper();
         private static readonly IMapper _tagMapper = _tagConfig.CreateMapper();

@@ -14,6 +14,7 @@ using CricketCreationsRepository.Interfaces;
 using CricketCreationsRepository.Models;
 using Microsoft.AspNetCore.Cryptography.KeyDerivation;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using SendGrid;
 using SendGrid.Helpers.Mail;
 
@@ -32,7 +33,7 @@ namespace CricketCreationsRepository.Repositories
                 .ForMember(dest => dest.Salt, opt => opt.Ignore())
                 .ForMember(dest => dest.Password, opt => opt.Ignore())
                 .ForAllMembers(opts => opts.Condition((src, dest, srcMember) => srcMember != null));
-        });
+        }, NullLoggerFactory.Instance);
 
         private static readonly IMapper _mapper = _config.CreateMapper();
 
