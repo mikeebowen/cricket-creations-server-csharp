@@ -59,7 +59,7 @@ jobs:
             ${{ runner.os }}-nuget-
 
       - name: Build with dotnet
-        run: dotnet build --configuration Release
+        run: dotnet build CricketCreations.sln --configuration Release
 
       - name: Load Vue App
         working-directory: ${{env.AZURE_WEBAPP_PACKAGE_PATH}}/CricketCreations/clientapp
@@ -67,7 +67,12 @@ jobs:
           git submodule update --init --recursive
 
       - name: dotnet publish
-        run: dotnet publish -c Release --property:PublishDir=${{env.DOTNET_ROOT}}/CricketCreations
+        run: dotnet publish ./CricketCreations/CricketCreations.csproj -c Release --property:PublishDir=${{env.DOTNET_ROOT}}/CricketCreations
+
+      - name: Verify wwwroot contents
+        run: |
+          echo "---- wwwroot listing ----"
+          find ${{env.DOTNET_ROOT}}/CricketCreations/wwwroot -maxdepth 2 || echo "wwwroot directory not found"
 
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4
