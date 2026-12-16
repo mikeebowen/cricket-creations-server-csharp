@@ -131,6 +131,11 @@ namespace CricketCreations.Services
         {
             UserDTO userDTO = await _userRepository.ValidateResetCode(id, resetCode);
 
+            if (userDTO == null)
+            {
+                return null;
+            }
+
             return await _setTokens(userDTO);
         }
 

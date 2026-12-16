@@ -36,6 +36,11 @@ namespace CricketCreations.Controllers
             {
                 bool validPage = int.TryParse(page, out int pg);
                 bool validCount = int.TryParse(count, out int cnt);
+                if (!validPage || pg < 1 || !validCount || cnt < 1)
+                {
+                    return new StatusCodeResult(StatusCodes.Status406NotAcceptable);
+                }
+
                 bool validIdInt = int.TryParse(userId, out int id);
                 int blogPostCount = userId != null && validIdInt ? await _blogPostService.GetCount(id) : await _blogPostService.GetCount();
                 int range = Math.Abs(blogPostCount - (pg * cnt) - ((cnt * -1) + 1));
@@ -43,7 +48,7 @@ namespace CricketCreations.Controllers
 
                 (bool isIntAdminId, int adminUserId) = _userService.GetId(User);
 
-                if ((page == null || !validPage) || (count == null || !validCount) || (blogPostCount > 0 && !inRange) || (userId != null && (!validIdInt || !(await _userService.IsValidId(id)))))
+                if ((blogPostCount > 0 && !inRange) || (userId != null && (!validIdInt || !(await _userService.IsValidId(id)))))
                 {
                     return new StatusCodeResult(StatusCodes.Status406NotAcceptable);
                 }

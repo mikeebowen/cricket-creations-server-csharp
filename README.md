@@ -1,6 +1,24 @@
 # cricket-creations-server-csharp
 A server for a portfolio website written with C#/.Net
 
+## Unit tests
+
+The `CricketCreations.Tests` project uses xUnit and Moq. From the repository root:
+
+```powershell
+dotnet test CricketCreations.Tests\CricketCreations.Tests.csproj --configuration Release
+```
+
+These tests cover login and refresh-token rejection, successful login token
+persistence, invalid password-reset codes, authenticated user IDs during updates,
+Base64 validation, missing blog posts, and pagination boundaries. They mock
+repositories and token generation; no database, application startup, or secrets
+are required.
+
+Use Release configuration to avoid the web project's Debug-only frontend
+dependency installation target. These unit tests do not validate authentication
+middleware, database queries, or migrations.
+
 ## Azure startup
 
 The App Service runtime stack must be .NET 10, with `JWT_SECRET` and

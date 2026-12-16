@@ -48,8 +48,9 @@
 - For code changes, build from the repository root with
   `dotnet build CricketCreations.sln --configuration Release`, matching CI.
   Use the SDK configured by the repository and deployment workflow.
-- The solution currently has no automated test project. Do not describe a
-  successful build or an empty `dotnet test` run as passing behavioral tests.
+- Unit tests live in `CricketCreations.Tests` and use xUnit with Moq. Run them with
+  `dotnet test CricketCreations.Tests/CricketCreations.Tests.csproj --configuration Release`.
+  Do not describe a successful build or an empty test run as passing behavioral tests.
 - When introducing or fixing behavior, add focused regression tests in an
   appropriate test project; reuse the framework if one exists by then. If adding
   test infrastructure is outside scope, explicitly report the gap and provide
