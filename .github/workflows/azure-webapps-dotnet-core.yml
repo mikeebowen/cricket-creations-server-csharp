@@ -35,7 +35,11 @@ permissions:
   contents: read
 
 jobs:
+  coverage:
+    uses: ./.github/workflows/code-coverage.yml
+
   build:
+    needs: coverage
     runs-on: ubuntu-latest
 
     steps:

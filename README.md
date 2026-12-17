@@ -9,15 +9,41 @@ The `CricketCreations.Tests` project uses xUnit and Moq. From the repository roo
 dotnet test CricketCreations.Tests\CricketCreations.Tests.csproj --configuration Release
 ```
 
-These tests cover login and refresh-token rejection, successful login token
-persistence, invalid password-reset codes, authenticated user IDs during updates,
-Base64 validation, missing blog posts, and pagination boundaries. They mock
-repositories and token generation; no database, application startup, or secrets
-are required.
+Tests cover controller response contracts and failure paths, service mappings,
+authentication and token handling, validation, sitemap XML, startup registrations,
+and isolated image-file persistence. Repository dependencies are mocked. Tests
+that exercise JWT generation use test-only configuration; file-handling tests
+use disposable temporary directories. No database or application secrets are
+required, and startup migrations are not run.
 
 Use Release configuration to avoid the web project's Debug-only frontend
 dependency installation target. These unit tests do not validate authentication
 middleware, database queries, or migrations.
+
+## Code coverage
+
+Run the same 90% line-coverage check used by CI:
+
+```powershell
+dotnet test CricketCreations.Tests\CricketCreations.Tests.csproj --configuration Release -p:CollectCoverage=true
+```
+
+Coverlet measures only the `CricketCreations` .NET assembly. It explicitly excludes
+`clientapp` and every file below it. The test, repository, and database assemblies
+are not included in the percentage; no other application source is excluded.
+The coverage command does not build or test the frontend.
+
+The command fails if total line coverage is below 90%. It writes a Cobertura
+report to `CricketCreations.Tests/TestResults/coverage/coverage.cobertura.xml`.
+Run the whole test project for this check: filtering to a subset of tests measures
+only that run and can fail the threshold.
+
+The `.NET code coverage` workflow checks pull requests and supports manual runs.
+The deployment workflow calls the same coverage workflow before its build job,
+so coverage failures block deployment. CI uploads the report as the
+`dotnet-code-coverage` artifact, including when a below-threshold result fails
+the check. To require the PR check before merging, configure it as a required
+status check in GitHub branch protection or a ruleset.
 
 ## Azure startup
 

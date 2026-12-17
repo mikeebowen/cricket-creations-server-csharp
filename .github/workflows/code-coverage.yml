@@ -1,0 +1,31 @@
+name: .NET code coverage
+
+on:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Test CricketCreations with 90% minimum line coverage
+        run: dotnet test CricketCreations.Tests/CricketCreations.Tests.csproj --configuration Release -p:CollectCoverage=true
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dotnet-code-coverage
+          path: CricketCreations.Tests/TestResults/coverage/coverage.cobertura.xml
+          if-no-files-found: error
