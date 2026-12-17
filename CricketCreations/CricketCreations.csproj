@@ -23,6 +23,8 @@
 		<PackageReference Include="Microsoft.IdentityModel.Tokens" Version="8.25.0" />
 		<PackageReference Include="Microsoft.VisualStudio.Web.CodeGeneration.Design" Version="10.0.3" />
 		<PackageReference Include="NJsonSchema" Version="11.0.2" />
+		<PackageReference Include="NuGet.Packaging" Version="6.12.5" />
+		<PackageReference Include="NuGet.Protocol" Version="6.12.5" />
 		<PackageReference Include="RockLib.Logging" Version="5.1.2" />
 		<PackageReference Include="RockLib.Logging.DependencyInjection" Version="1.0.2" />
 		<PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
