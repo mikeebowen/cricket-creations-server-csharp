@@ -210,8 +210,14 @@ The [.NET code coverage workflow](./.github/workflows/code-coverage.yml) checks
 pull requests and supports manual runs. The deployment workflow calls it before
 building, so coverage failures block deployment. CI uploads the report as the
 `dotnet-code-coverage` artifact, including when a below-threshold result fails
-the check. To require it before merging, configure a required status check in
-GitHub branch protection or a ruleset.
+the check.
+
+The repository's `Required .NET tests` ruleset requires the GitHub Actions
+`Tests and coverage` check to pass before a pull request can merge into the
+default branch (`main`). Failing tests or coverage below 90% block that check.
+The existing administrator and other configured bypass permissions are retained.
+The workflow must be pushed to GitHub for the required check to run; changes to
+repository rulesets are managed in GitHub settings, not by committing this file.
 
 ## Database changes
 
@@ -243,7 +249,9 @@ The publish target runs `npm install --legacy-peer-deps` and `npm run build`, th
 copies frontend output into the published `wwwroot`.
 
 The [Azure deployment workflow](./.github/workflows/azure-webapps-dotnet-core.yml)
-runs on pushes to its configured branches and on manual dispatch. It gates on
+runs only when a GitHub release is published, deploying the release's tagged
+commit. Published prereleases also trigger deployment; draft releases, branch
+pushes, tag pushes alone, and manual workflow dispatch do not. It gates on
 coverage, builds the solution, initializes the frontend, publishes the web app,
 and deploys to Azure App Service using the `AZURE_WEBAPP_PUBLISH_PROFILE` GitHub
 secret. Update the workflow's app name and deployment settings for another host.
