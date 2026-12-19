@@ -20,7 +20,8 @@ namespace CricketCreations.Services
 
     public class UserService : IUserService
     {
-        private static readonly MapperConfiguration _config = new MapperConfiguration(config =>
+        private static readonly MapperConfiguration _config = new MapperConfiguration(
+            config =>
         {
             config.CreateMap<User, UserDTO>()
                 .ForMember(dest => dest.Salt, options => options.Ignore())
@@ -28,7 +29,8 @@ namespace CricketCreations.Services
                 .ForMember(dest => dest.Token, options => options.Ignore());
 
             config.CreateMap<UserDTO, NewUser>().ReverseMap().ForAllMembers(opts => opts.Condition((src, dest, srcMember) => srcMember != null));
-        }, NullLoggerFactory.Instance);
+        },
+            NullLoggerFactory.Instance);
 
         private static readonly IMapper _mapper = _config.CreateMapper();
 
@@ -129,6 +131,11 @@ namespace CricketCreations.Services
 
         public async Task<User> ValidateResetCode(int id, string resetCode)
         {
+            if (resetCode == null)
+            {
+                return null;
+            }
+
             UserDTO userDTO = await _userRepository.ValidateResetCode(id, resetCode);
 
             if (userDTO == null)
