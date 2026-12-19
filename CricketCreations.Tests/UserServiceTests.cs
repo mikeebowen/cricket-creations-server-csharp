@@ -163,19 +163,26 @@ namespace CricketCreations.Tests
             _userRepository.Setup(repository => repository.ValidateResetCode(42, "valid-code")).ReturnsAsync(user);
             _jwtService.Setup(service => service.GenerateSecurityToken(user)).Returns("new-access");
             _jwtService.Setup(service => service.GenerateRefreshToken()).Returns("new-refresh");
-            _userRepository.Setup(repository => repository.Update(user)).ReturnsAsync(user);
+            TaskCompletionSource<UserDTO> persistence = new TaskCompletionSource<UserDTO>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _userRepository.Setup(repository => repository.Update(user)).Returns(persistence.Task);
             UserService service = new UserService(_userRepository.Object, _jwtService.Object);
 
             if (operation == "refresh")
             {
-                AuthenticationResponse result = await service.CheckRefreshToken(42, "old-refresh");
+                Task<AuthenticationResponse> authentication = service.CheckRefreshToken(42, "old-refresh");
+                Assert.False(authentication.IsCompleted);
+                persistence.SetResult(user);
+                AuthenticationResponse result = await authentication;
                 Assert.Equal("new-access", result.Token);
                 Assert.Equal("new-refresh", result.RefreshToken);
                 Assert.Equal(user.Avatar, result.Avatar);
             }
             else
             {
-                User result = operation == "create" ? await service.Create(request) : await service.ValidateResetCode(42, "valid-code");
+                Task<User> authentication = operation == "create" ? service.Create(request) : service.ValidateResetCode(42, "valid-code");
+                Assert.False(authentication.IsCompleted);
+                persistence.SetResult(user);
+                User result = await authentication;
                 Assert.Equal(42, result.Id);
                 Assert.Equal("new-access", result.Token);
                 Assert.Equal("new-refresh", result.RefreshToken);
