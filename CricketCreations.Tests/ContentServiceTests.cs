@@ -72,7 +72,23 @@ namespace CricketCreations.Tests
             Assert.Equal(post.Created, mapped.Created);
             Assert.Equal(post.LastUpdated, mapped.LastUpdated);
             Assert.Equal("dotnet", Assert.Single(mapped.Tags).Name);
-            Assert.Single(repository.Invocations);
+            switch (scope)
+            {
+                case "public":
+                    repository.Verify(repo => repo.Read(2, 5), Times.Once);
+                    break;
+                case "author":
+                    repository.Verify(repo => repo.Read(2, 5, 42), Times.Once);
+                    break;
+                case "admin":
+                    repository.Verify(repo => repo.AdminRead(2, 5, 42), Times.Once);
+                    break;
+                case "tag":
+                    repository.Verify(repo => repo.ReadByTagName(2, 5, "dotnet"), Times.Once);
+                    break;
+            }
+
+            repository.VerifyNoOtherCalls();
         }
 
         [Theory]
