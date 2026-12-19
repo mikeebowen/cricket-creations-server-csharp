@@ -5,18 +5,19 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": ".NET Core Launch (web)",
+      "name": "CricketCreations: Backend",
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build",
-      "program": "${workspaceFolder}/CricketCreations/bin/Debug/net5.0/CricketCreations.dll",
-      "args": [],
+      "program": "${workspaceFolder}/CricketCreations/bin/Debug/net10.0/CricketCreations.dll",
+      "args": [
+        "--urls",
+        "http://localhost:5000"
+      ],
       "cwd": "${workspaceFolder}/CricketCreations",
+      "launchSettingsFilePath": "${workspaceFolder}/CricketCreations/Properties/launchSettings.json",
+      "launchSettingsProfile": "CricketCreations",
       "stopAtEntry": false,
-      "serverReadyAction": {
-        "action": "openExternally",
-        "pattern": "\\bNow listening on:\\s+(https?://\\S+)"
-      },
       "env": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       },
@@ -25,10 +26,33 @@
       }
     },
     {
+      "name": "CricketCreations: Frontend",
+      "type": "pwa-chrome",
+      "request": "launch",
+      "preLaunchTask": "frontend: serve",
+      "url": "http://localhost:8080",
+      "webRoot": "${workspaceFolder}/CricketCreations/clientapp",
+      "sourceMapPathOverrides": {
+        "webpack:///src/*": "${webRoot}/src/*",
+        "webpack:///./src/*": "${webRoot}/src/*",
+        "webpack:///./*": "${webRoot}/*"
+      }
+    },
+    {
       "name": ".NET Core Attach",
       "type": "coreclr",
       "request": "attach",
       "processId": "${command:pickProcess}"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "CricketCreations: Full Stack",
+      "configurations": [
+        "CricketCreations: Backend",
+        "CricketCreations: Frontend"
+      ],
+      "stopAll": true
     }
   ]
 }
