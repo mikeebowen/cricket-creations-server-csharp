@@ -48,7 +48,7 @@ namespace CricketCreations.Controllers
 
                 (bool isIntAdminId, int adminUserId) = _userService.GetId(User);
 
-                if ((blogPostCount > 0 && !inRange) || (userId != null && (!validIdInt || !(await _userService.IsValidId(id)))))
+                if ((blogPostCount > 0 && !inRange) || (userId != null && (!validIdInt || !await _userService.IsValidId(id))))
                 {
                     return new StatusCodeResult(StatusCodes.Status406NotAcceptable);
                 }
