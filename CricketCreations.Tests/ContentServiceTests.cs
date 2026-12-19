@@ -283,7 +283,9 @@ namespace CricketCreations.Tests
                 Assert.Equal(saved.Name, result.Name);
             }
 
-            Assert.Single(repository.Invocations);
+            Assert.Equal(
+                update ? nameof(ITagRepository.Update) : nameof(ITagRepository.Create),
+                Assert.Single(repository.Invocations).Method.Name);
         }
 
         [Theory]
