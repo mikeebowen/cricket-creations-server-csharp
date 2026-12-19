@@ -28,5 +28,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: dotnet-code-coverage
+          overwrite: true
           path: CricketCreations.Tests/TestResults/coverage/coverage.cobertura.xml
           if-no-files-found: error
