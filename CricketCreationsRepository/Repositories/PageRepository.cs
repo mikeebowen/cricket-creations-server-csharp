@@ -68,7 +68,7 @@ namespace CricketCreationsRepository.Repositories
 
         public async Task<PageDTO> Read(int id)
         {
-            Page page = await _databaseManager.Instance.Page.Where(p => p.User.Id == id && p.Published && p.Deleted == false).FirstOrDefaultAsync();
+            Page page = await _databaseManager.Instance.Page.Where(p => p.Id == id && p.Published && p.Deleted == false).FirstOrDefaultAsync();
             return _convertToPageDTO(page);
         }
 
