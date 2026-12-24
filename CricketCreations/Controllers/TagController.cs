@@ -128,6 +128,7 @@ namespace CricketCreations.Controllers
         }
 
         // POST api/<TagController>
+        [Authorize]
         [HttpPost]
         public async Task<IActionResult> Post([FromBody] TagData data)
         {

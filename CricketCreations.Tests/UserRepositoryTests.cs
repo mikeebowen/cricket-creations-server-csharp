@@ -82,6 +82,18 @@ namespace CricketCreations.Tests
             Assert.Null(user.ResetCodeAttemptWindowStartUtc);
         }
 
+        [Fact]
+        public void ValidateResetCode_RejectsCodeAfterSuccessfulUse()
+        {
+            User user = CreateUser();
+
+            Assert.NotNull(UserRepository.ValidateResetCode(user, "1234567", _now));
+
+            Assert.Null(UserRepository.ValidateResetCode(user, "1234567", _now.AddMinutes(1)));
+            Assert.Null(user.ResetCode);
+            Assert.True(user.ResetCodeExpiration < _now.AddMinutes(1));
+        }
+
         private User CreateUser()
         {
             User user = new User
