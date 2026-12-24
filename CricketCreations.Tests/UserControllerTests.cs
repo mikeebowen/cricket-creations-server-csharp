@@ -108,15 +108,16 @@ namespace CricketCreations.Tests
         }
 
         [Theory]
-        [InlineData(true, 200)]
-        [InlineData(false, 404)]
-        public async Task SetResetCode_ReportsWhetherCodeWasSet(bool set, int status)
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task SetResetCode_ReturnsSameResponseRegardlessOfAccountExistence(bool set)
         {
             _users.Setup(service => service.SetResetPasswordCode("reader@example.test")).ReturnsAsync(set);
 
-            StatusCodeResult result = Assert.IsAssignableFrom<StatusCodeResult>(await Invoke(CreateController(), "set-reset"));
+            IActionResult actionResult = await Invoke(CreateController(), "set-reset");
 
-            Assert.Equal(status, result.StatusCode);
+            Assert.IsType<OkResult>(actionResult);
+            _users.Verify(service => service.SetResetPasswordCode("reader@example.test"), Times.Once);
         }
 
         [Fact]

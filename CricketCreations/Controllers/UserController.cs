@@ -202,14 +202,8 @@ namespace CricketCreations.Controllers
         {
             try
             {
-                bool codeSet = await _userService.SetResetPasswordCode(emailAddress.EmailAddress);
-
-                if (codeSet)
-                {
-                    return Ok();
-                }
-
-                return NotFound();
+                await _userService.SetResetPasswordCode(emailAddress.EmailAddress);
+                return Ok();
             }
             catch (Exception ex)
             {
