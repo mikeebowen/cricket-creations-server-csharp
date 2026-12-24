@@ -22,7 +22,8 @@ namespace CricketCreationsRepository.Repositories
 {
     public class UserRepository : IUserRepository
     {
-        private static readonly MapperConfiguration _config = new MapperConfiguration(c =>
+        private static readonly MapperConfiguration _config = new MapperConfiguration(
+            c =>
         {
             c.CreateMap<User, UserDTO>()
                 .ForMember(dest => dest.BlogPosts, opt => opt.Ignore())
@@ -33,15 +34,23 @@ namespace CricketCreationsRepository.Repositories
                 .ForMember(dest => dest.Salt, opt => opt.Ignore())
                 .ForMember(dest => dest.Password, opt => opt.Ignore())
                 .ForAllMembers(opts => opts.Condition((src, dest, srcMember) => srcMember != null));
-        }, NullLoggerFactory.Instance);
+        },
+            NullLoggerFactory.Instance);
 
         private static readonly IMapper _mapper = _config.CreateMapper();
 
         private readonly IDatabaseManager _databaseManager;
+        private readonly Func<DateTime> _now;
 
         public UserRepository(IDatabaseManager databaseManager)
+            : this(databaseManager, () => DateTime.Now)
+        {
+        }
+
+        internal UserRepository(IDatabaseManager databaseManager, Func<DateTime> now)
         {
             _databaseManager = databaseManager;
+            _now = now;
         }
 
         public static string HashPassword(string password, byte[] salt)
@@ -179,9 +188,7 @@ namespace CricketCreationsRepository.Repositories
 
             User user = await _databaseManager.Instance.User.Where(u => u.Email == toEmail).FirstOrDefaultAsync();
 
-            Random rnd = new Random();
-
-            string resetCode = rnd.Next(10000000).ToString();
+            string resetCode = RandomNumberGenerator.GetInt32(0, 10_000_000).ToString("D7");
 
             string fromEmail = Environment.GetEnvironmentVariable("ADMIN_EMAIL");
 
@@ -228,7 +235,7 @@ namespace CricketCreationsRepository.Repositories
                 return null;
             }
 
-            if (HashPassword(resetCode, user.Salt) == user.ResetCode && DateTime.Compare(DateTime.Now, user.ResetCodeExpiration) > 0)
+            if (HashPassword(resetCode, user.Salt) == user.ResetCode && DateTime.Compare(_now(), user.ResetCodeExpiration) < 0)
             {
                 user.ResetCodeExpiration = new DateTime(2000, 01, 01);
                 user.ResetCode = null;
