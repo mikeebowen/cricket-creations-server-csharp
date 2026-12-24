@@ -108,9 +108,15 @@ namespace CricketCreationsRepository.Repositories
         public async Task<UserDTO> CheckRefreshToken(int id, string token)
         {
             User user = await _databaseManager.Instance.User.FindAsync(id);
+
+            if (user == null)
+            {
+                throw new KeyNotFoundException($"User with ID {id} was not found.");
+            }
+
             int dateDiff = DateTime.Compare(user.RefreshTokenExpiration, DateTime.Now);
 
-            if (user != null && HashPassword(token, user.Salt) == user.RefreshToken && dateDiff > 0)
+            if (HashPassword(token, user.Salt) == user.RefreshToken && dateDiff > 0)
             {
                 return _convertToUserDTO(user);
             }

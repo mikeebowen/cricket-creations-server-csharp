@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using CricketCreationsDatabase;
@@ -156,6 +157,15 @@ namespace CricketCreations.Tests
         {
             using CricketCreationsContext context = new CricketCreationsContext();
             Assert.Null(await CreateRepository(context, _now).ValidateResetCode(int.MaxValue, "1234567"));
+        }
+
+        [SqlServerFact]
+        public async Task CheckRefreshToken_UnknownUserThrowsKeyNotFoundException()
+        {
+            using CricketCreationsContext context = new CricketCreationsContext();
+
+            await Assert.ThrowsAsync<KeyNotFoundException>(
+                () => CreateRepository(context, _now).CheckRefreshToken(int.MaxValue, "refresh-token"));
         }
 
         private static UserRepository CreateRepository(CricketCreationsContext context, DateTime now)
