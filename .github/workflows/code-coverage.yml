@@ -31,3 +31,36 @@ jobs:
           overwrite: true
           path: CricketCreations.Tests/TestResults/coverage/coverage.cobertura.xml
           if-no-files-found: error
+
+  sql-server:
+    name: SQL Server integration tests
+    runs-on: windows-2025
+    env:
+      CRICKET_TEST_SQL_SERVER: (localdb)\CricketCreationsCI
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Start isolated LocalDB instance
+        shell: pwsh
+        run: |
+          SqlLocalDB create CricketCreationsCI
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          SqlLocalDB start CricketCreationsCI
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run SQL Server integration tests
+        shell: pwsh
+        run: |
+          dotnet test CricketCreations.Tests\CricketCreations.Tests.csproj --configuration Release --filter "FullyQualifiedName~ResetCodeSqlServerTests" --logger "trx;LogFileName=sql-tests.trx" --results-directory "$env:RUNNER_TEMP\sql-test-results"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          [xml]$report = Get-Content "$env:RUNNER_TEMP\sql-test-results\sql-tests.trx"
+          $results = @($report.SelectNodes("//*[local-name()='UnitTestResult']"))
+          if ($results.Count -eq 0 -or @($results | Where-Object { $_.outcome -ne 'Passed' }).Count -ne 0) {
+            throw "SQL Server integration tests must be discovered and pass without skips."
+          }

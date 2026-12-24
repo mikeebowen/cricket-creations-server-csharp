@@ -14,6 +14,7 @@ using CricketCreationsRepository.Interfaces;
 using CricketCreationsRepository.Models;
 using Microsoft.AspNetCore.Cryptography.KeyDerivation;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging.Abstractions;
 using SendGrid;
 using SendGrid.Helpers.Mail;
@@ -134,7 +135,9 @@ namespace CricketCreationsRepository.Repositories
                         if (
                                 !(property.Name != "Id" && int.TryParse(val.ToString(), out int res) && res < 1) &&
                                 property.Name != "Created" &&
-                                property.Name != "LastUpdated")
+                                property.Name != "LastUpdated" &&
+                                property.Name != "ResetCodeFailedAttempts" &&
+                                property.Name != "ResetCodeAttemptWindowStartUtc")
                         {
                             property.SetValue(user, val);
                         }
@@ -228,22 +231,51 @@ namespace CricketCreationsRepository.Repositories
 
         public async Task<UserDTO> ValidateResetCode(int id, string resetCode)
         {
-            User user = await _databaseManager.Instance.User.FindAsync(id);
+            using IDbContextTransaction transaction = await _databaseManager.Instance.Database.BeginTransactionAsync();
+            User user = await _databaseManager.Instance.User
+                .FromSqlInterpolated($"SELECT * FROM [User] WITH (UPDLOCK, ROWLOCK) WHERE [Id] = {id}")
+                .SingleOrDefaultAsync();
 
             if (user == null)
             {
                 return null;
             }
 
-            if (HashPassword(resetCode, user.Salt) == user.ResetCode && DateTime.Compare(_now(), user.ResetCodeExpiration) < 0)
+            UserDTO result = ValidateResetCode(user, resetCode, _now());
+            await _databaseManager.Instance.SaveChangesAsync();
+            await transaction.CommitAsync();
+            return result;
+        }
+
+        internal static UserDTO ValidateResetCode(User user, string resetCode, DateTime now)
+        {
+            DateTime nowUtc = now.ToUniversalTime();
+            TimeSpan window = TimeSpan.FromMinutes(15);
+            if (user.ResetCodeAttemptWindowStartUtc.HasValue &&
+                nowUtc < user.ResetCodeAttemptWindowStartUtc.Value.Add(window))
+            {
+                if (user.ResetCodeFailedAttempts >= 5)
+                {
+                    throw new ResetCodeRateLimitException(user.ResetCodeAttemptWindowStartUtc.Value.Add(window) - nowUtc);
+                }
+            }
+            else
+            {
+                user.ResetCodeFailedAttempts = 0;
+                user.ResetCodeAttemptWindowStartUtc = null;
+            }
+
+            if (resetCode != null && HashPassword(resetCode, user.Salt) == user.ResetCode && DateTime.Compare(now, user.ResetCodeExpiration) < 0)
             {
                 user.ResetCodeExpiration = new DateTime(2000, 01, 01);
                 user.ResetCode = null;
-                await _databaseManager.Instance.SaveChangesAsync();
-
+                user.ResetCodeFailedAttempts = 0;
+                user.ResetCodeAttemptWindowStartUtc = null;
                 return _convertToUserDTO(user);
             }
 
+            user.ResetCodeAttemptWindowStartUtc ??= nowUtc;
+            user.ResetCodeFailedAttempts++;
             return null;
         }
 

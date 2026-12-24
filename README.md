@@ -27,8 +27,8 @@ types. Dependency registration and the HTTP pipeline are configured in
 ## Prerequisites
 
 - .NET 10 SDK for backend development, builds, and tests.
-- A disposable local SQL Server database for running the application. Tests do
-  not require SQL Server.
+- A disposable local SQL Server database for running the application. SQL Server
+  integration tests are optional and require an isolated SQL Server instance.
 - Git, including submodule support if working with the frontend.
 - Node.js and npm only for frontend development or publishing the complete app.
   The deployment workflow currently uses Node.js 18.x; consult the
@@ -150,7 +150,7 @@ defined in the [controllers](./CricketCreations/Controllers) and
 | `POST` | `/api/user/password` | Update the authenticated user's password. |
 | `DELETE` | `/api/user/logout` | Clear the authenticated user's refresh token. |
 | `POST` | `/api/user/set-reset-code` | Request a password-reset code using `emailAddress`. |
-| `POST` | `/api/user/validate-reset-code/{id}` | Validate a `resetCode` and return authentication details. |
+| `POST` | `/api/user/validate-reset-code/{id}` | Validate a `resetCode` and return authentication details. After five failed attempts within a 15-minute window, further attempts return `429` with a `Retry-After` header until the window expires. |
 | `POST` | `/api/image` | Upload a multipart form field named `file`; bearer authentication required. |
 | Route | `/sitemap.xml` | XML sitemap of static routes and published, non-deleted pages and posts. |
 
@@ -177,16 +177,20 @@ Run only the blog-post controller tests:
 dotnet test CricketCreations.Tests\CricketCreations.Tests.csproj --configuration Release --filter "FullyQualifiedName~BlogPostController"
 ```
 
-Tests cover controller response contracts and failure paths, service mappings,
-authentication and token handling, validation, sitemap XML, startup registrations,
-and isolated image-file persistence. Repository dependencies are mocked. JWT
-tests use test-only configuration, and file-handling tests use disposable
-temporary directories. No database or application secrets are required, and
-startup migrations are not run.
+Most tests use mocked repository dependencies and require no database or application
+secrets. The reset-code SQL Server integration tests are skipped unless
+`CRICKET_TEST_SQL_SERVER` is set to an isolated SQL Server instance's data source.
+They use Windows authentication, create and migrate a uniquely named disposable
+database per test, and delete it afterwards. The test account must have database
+creation and deletion permissions. Never point them at production or shared servers.
 
-These tests do not establish end-to-end authorization, SQL Server query or
-constraint behavior, migration correctness, or frontend behavior. Validate those
-separately using appropriate integration tests and an isolated database.
+```powershell
+$env:CRICKET_TEST_SQL_SERVER = '(localdb)\YourIsolatedInstance'
+dotnet test CricketCreations.Tests\CricketCreations.Tests.csproj --configuration Release --filter "FullyQualifiedName~ResetCodeSqlServerTests"
+```
+
+These tests do not establish end-to-end authorization, general SQL Server query or
+constraint behavior, or frontend behavior.
 
 ## Code coverage
 
@@ -207,14 +211,18 @@ Run the whole test project for this check: filtering to a subset of tests measur
 only that run and can fail the threshold.
 
 The [.NET code coverage workflow](./.github/workflows/code-coverage.yml) checks
-pull requests and supports manual runs. The deployment workflow calls it before
-building, so coverage failures block deployment. CI uploads the report as the
+pull requests and supports manual runs. It also runs the SQL Server integration
+tests on an isolated Windows LocalDB instance and fails if they are skipped.
+The deployment workflow waits for both jobs before building, so coverage or SQL
+test failures block deployment. CI uploads the coverage report as the
 `dotnet-code-coverage` artifact, including when a below-threshold result fails
 the check.
 
 The repository's `Required .NET tests` ruleset requires the GitHub Actions
 `Tests and coverage` check to pass before a pull request can merge into the
 default branch (`main`). Failing tests or coverage below 90% block that check.
+The SQL Server integration job is a separate check; make it required in GitHub
+settings if SQL test failures must also block pull request merges.
 The existing administrator and other configured bypass permissions are retained.
 The workflow must be pushed to GitHub for the required check to run; changes to
 repository rulesets are managed in GitHub settings, not by committing this file.

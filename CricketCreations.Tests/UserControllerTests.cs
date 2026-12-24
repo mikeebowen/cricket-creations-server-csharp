@@ -3,6 +3,8 @@ using System.Threading.Tasks;
 using CricketCreations.Controllers;
 using CricketCreations.Interfaces;
 using CricketCreations.Models;
+using CricketCreationsRepository.Models;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Moq;
@@ -115,6 +117,20 @@ namespace CricketCreations.Tests
             StatusCodeResult result = Assert.IsAssignableFrom<StatusCodeResult>(await Invoke(CreateController(), "set-reset"));
 
             Assert.Equal(status, result.StatusCode);
+        }
+
+        [Fact]
+        public async Task ValidateResetCode_WhenLimited_Returns429WithRoundedRetryAfter()
+        {
+            _users.Setup(service => service.ValidateResetCode(42, "code"))
+                .ThrowsAsync(new ResetCodeRateLimitException(TimeSpan.FromSeconds(60.1)));
+            UserController controller = CreateController();
+            controller.ControllerContext.HttpContext = new DefaultHttpContext();
+
+            StatusCodeResult result = Assert.IsType<StatusCodeResult>(await Invoke(controller, "reset"));
+
+            Assert.Equal(429, result.StatusCode);
+            Assert.Equal("61", controller.Response.Headers.RetryAfter.ToString());
         }
 
         [Theory]

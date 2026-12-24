@@ -131,11 +131,6 @@ namespace CricketCreations.Services
 
         public async Task<User> ValidateResetCode(int id, string resetCode)
         {
-            if (resetCode == null)
-            {
-                return null;
-            }
-
             UserDTO userDTO = await _userRepository.ValidateResetCode(id, resetCode);
 
             if (userDTO == null)

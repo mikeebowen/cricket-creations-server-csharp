@@ -5,6 +5,7 @@ using System.Security.Claims;
 using System.Threading.Tasks;
 using CricketCreations.Interfaces;
 using CricketCreations.Models;
+using CricketCreationsRepository.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -229,6 +230,11 @@ namespace CricketCreations.Controllers
                 }
 
                 return new OkObjectResult(user);
+            }
+            catch (ResetCodeRateLimitException ex)
+            {
+                Response.Headers.RetryAfter = Math.Ceiling(ex.RetryAfter.TotalSeconds).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                return StatusCode(StatusCodes.Status429TooManyRequests);
             }
             catch (Exception ex)
             {

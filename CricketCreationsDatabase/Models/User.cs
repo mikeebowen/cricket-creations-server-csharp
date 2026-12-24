@@ -56,5 +56,9 @@ namespace CricketCreationsDatabase.Models
         public string ResetCode { get; set; }
 
         public DateTime ResetCodeExpiration { get; set; }
+
+        public int ResetCodeFailedAttempts { get; set; }
+
+        public DateTime? ResetCodeAttemptWindowStartUtc { get; set; }
     }
 }

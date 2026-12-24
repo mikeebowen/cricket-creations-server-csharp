@@ -107,6 +107,17 @@ namespace CricketCreations.Tests
         }
 
         [Fact]
+        public async Task ValidateResetCode_MissingCodeIsCountedByRepository()
+        {
+            _userRepository.Setup(repository => repository.ValidateResetCode(42, null))
+                .ReturnsAsync((UserDTO)null);
+
+            Assert.Null(await new UserService(_userRepository.Object, _jwtService.Object).ValidateResetCode(42, null));
+            _userRepository.Verify(repository => repository.ValidateResetCode(42, null), Times.Once);
+            _jwtService.VerifyNoOtherCalls();
+        }
+
+        [Fact]
         public async Task Update_UsesAuthenticatedUserId()
         {
             NewUser request = new NewUser
