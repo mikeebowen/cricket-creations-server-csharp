@@ -3,6 +3,8 @@ using System.Threading.Tasks;
 using CricketCreations.Controllers;
 using CricketCreations.Interfaces;
 using CricketCreations.Models;
+using CricketCreations.Services;
+using CricketCreationsRepository.Interfaces;
 using CricketCreationsRepository.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -132,6 +134,20 @@ namespace CricketCreations.Tests
 
             Assert.Equal(429, result.StatusCode);
             Assert.Equal("61", controller.Response.Headers.RetryAfter.ToString());
+        }
+
+        [Fact]
+        public async Task ValidateResetCode_MissingCode_ReturnsUnauthorizedWithoutRepositoryAccess()
+        {
+            Mock<IUserRepository> repository = new Mock<IUserRepository>(MockBehavior.Strict);
+            Mock<IJwtService> jwt = new Mock<IJwtService>(MockBehavior.Strict);
+            UserController controller = new UserController(new UserService(repository.Object, jwt.Object), _logger.Object);
+
+            IActionResult result = await controller.ValidateResetCode(42, new PasswordReset());
+
+            Assert.Equal("Login failed", Assert.IsType<UnauthorizedObjectResult>(result).Value);
+            repository.VerifyNoOtherCalls();
+            jwt.VerifyNoOtherCalls();
         }
 
         [Theory]
