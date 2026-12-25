@@ -14,18 +14,24 @@ namespace CricketCreationsRepository.Repositories
 {
     public class BlogPostRepository : IBlogPostRepository
     {
-        private static readonly MapperConfiguration _config = new MapperConfiguration(c =>
-        {
-            c.CreateMap<BlogPost, BlogPostDTO>()
-            .ForMember(dest => dest.Tags, opt => opt.MapFrom(b => b.Tags.Select(t => _convertToTagDTO(t))))
-            .ForMember(dest => dest.Author, opt => opt.MapFrom(bp => string.Concat(bp.User.Name, ' ', bp.User.Surname)))
-            .ReverseMap()
-            .ForMember(dest => dest.Tags, opt => opt.MapFrom(b => b.Tags.Select(t => _convertToTag(t))))
-            .ForMember(dest => dest.Created, opt => opt.Ignore());
-        }, NullLoggerFactory.Instance);
+        private static readonly MapperConfiguration _config = new MapperConfiguration(
+            c =>
+            {
+                c.CreateMap<BlogPost, BlogPostDTO>()
+                .ForMember(dest => dest.Tags, opt => opt.MapFrom(b => b.Tags.Select(t => _convertToTagDTO(t))))
+                .ForMember(dest => dest.Author, opt => opt.MapFrom(bp => string.Concat(bp.User.Name, ' ', bp.User.Surname)))
+                .ReverseMap()
+                .ForMember(dest => dest.Tags, opt => opt.MapFrom(b => b.Tags.Select(t => _convertToTag(t))))
+                .ForMember(dest => dest.Created, opt => opt.Ignore());
+            },
+            NullLoggerFactory.Instance);
 
-        private static readonly MapperConfiguration _tagConfig = new MapperConfiguration(context =>
-            context.CreateMap<Tag, TagDTO>().ForMember(t => t.BlogPosts, options => options.Ignore()).ReverseMap(), NullLoggerFactory.Instance);
+        private static readonly MapperConfiguration _tagConfig = new MapperConfiguration(
+            context =>
+                context.CreateMap<Tag, TagDTO>()
+                    .ForMember(t => t.BlogPosts, options => options.Ignore())
+                    .ReverseMap(),
+            NullLoggerFactory.Instance);
 
         private static readonly IMapper _mapper = _config.CreateMapper();
         private static readonly IMapper _tagMapper = _tagConfig.CreateMapper();

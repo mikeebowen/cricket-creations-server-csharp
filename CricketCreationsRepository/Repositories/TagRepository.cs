@@ -14,14 +14,20 @@ namespace CricketCreationsRepository.Repositories
 {
     public class TagRepository : ITagRepository
     {
-        private static readonly MapperConfiguration _config = new MapperConfiguration(config =>
-        config.CreateMap<Tag, TagDTO>()
-                .ForMember(dest => dest.BlogPosts, opt => opt.MapFrom(tag => tag.BlogPosts.Select(b => _convertToBlogPostDTO(b))))
-                .ReverseMap()
-                .ForMember(dest => dest.BlogPosts, opt => opt.MapFrom(tag => tag.BlogPosts.Select(b => _convertToBlogPost(b)))), NullLoggerFactory.Instance);
+        private static readonly MapperConfiguration _config = new MapperConfiguration(
+            config =>
+                config.CreateMap<Tag, TagDTO>()
+                    .ForMember(dest => dest.BlogPosts, opt => opt.MapFrom(tag => tag.BlogPosts.Select(b => _convertToBlogPostDTO(b))))
+                    .ReverseMap()
+                    .ForMember(dest => dest.BlogPosts, opt => opt.MapFrom(tag => tag.BlogPosts.Select(b => _convertToBlogPost(b)))),
+            NullLoggerFactory.Instance);
 
-        private static readonly MapperConfiguration _config2 = new MapperConfiguration(config =>
-            config.CreateMap<BlogPost, BlogPostDTO>().ForMember(dest => dest.Tags, opt => opt.Ignore()).ReverseMap(), NullLoggerFactory.Instance);
+        private static readonly MapperConfiguration _config2 = new MapperConfiguration(
+            config =>
+                config.CreateMap<BlogPost, BlogPostDTO>()
+                    .ForMember(dest => dest.Tags, opt => opt.Ignore())
+                    .ReverseMap(),
+            NullLoggerFactory.Instance);
 
         private static readonly IMapper _mapper = _config.CreateMapper();
         private static readonly IMapper _blogPostMapper = _config2.CreateMapper();
