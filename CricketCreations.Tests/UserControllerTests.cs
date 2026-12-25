@@ -1,8 +1,13 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using CricketCreations.Controllers;
 using CricketCreations.Interfaces;
 using CricketCreations.Models;
+using CricketCreations.Services;
+using CricketCreationsRepository.Interfaces;
+using CricketCreationsRepository.Models;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Moq;
@@ -14,6 +19,7 @@ namespace CricketCreations.Tests
     {
         private readonly Mock<IUserService> _users = new Mock<IUserService>(MockBehavior.Strict);
         private readonly Mock<ILoggerService> _logger = new Mock<ILoggerService>(MockBehavior.Strict);
+        private readonly PasswordResetQueue _queue = new PasswordResetQueue();
 
         [Theory]
         [InlineData("login", true)]
@@ -105,16 +111,56 @@ namespace CricketCreations.Tests
             _users.Verify(service => service.Logout(42), Times.Once);
         }
 
-        [Theory]
-        [InlineData(true, 200)]
-        [InlineData(false, 404)]
-        public async Task SetResetCode_ReportsWhetherCodeWasSet(bool set, int status)
+        [Fact]
+        public async Task SetResetCode_QueuesWithoutAccessingUserService()
         {
-            _users.Setup(service => service.SetResetPasswordCode("reader@example.test")).ReturnsAsync(set);
+            IActionResult actionResult = await Invoke(CreateController(), "set-reset");
 
-            StatusCodeResult result = Assert.IsAssignableFrom<StatusCodeResult>(await Invoke(CreateController(), "set-reset"));
+            Assert.IsType<OkResult>(actionResult);
+            Assert.Equal("reader@example.test", await _queue.DequeueAsync(CancellationToken.None));
+            _users.VerifyNoOtherCalls();
+        }
 
-            Assert.Equal(status, result.StatusCode);
+        [Fact]
+        public void SetResetCode_WhenQueueIsFull_LogsAndReturnsOk()
+        {
+            for (int i = 0; i < 256; i++)
+            {
+                Assert.True(_queue.TryEnqueue("reader@example.test"));
+            }
+
+            _logger.Setup(service => service.Error(It.IsAny<InvalidOperationException>())).Returns(new StatusCodeResult(500));
+
+            Assert.IsType<OkResult>(CreateController().SetResetCode(new PasswordReset { EmailAddress = "reader@example.test" }));
+            _logger.Verify(service => service.Error(It.IsAny<InvalidOperationException>()), Times.Once);
+        }
+
+        [Fact]
+        public async Task ValidateResetCode_WhenLimited_Returns429WithRoundedRetryAfter()
+        {
+            _users.Setup(service => service.ValidateResetCode(42, "code"))
+                .ThrowsAsync(new ResetCodeRateLimitException(TimeSpan.FromSeconds(60.1)));
+            UserController controller = CreateController();
+            controller.ControllerContext.HttpContext = new DefaultHttpContext();
+
+            StatusCodeResult result = Assert.IsType<StatusCodeResult>(await Invoke(controller, "reset"));
+
+            Assert.Equal(429, result.StatusCode);
+            Assert.Equal("61", controller.Response.Headers.RetryAfter.ToString());
+        }
+
+        [Fact]
+        public async Task ValidateResetCode_MissingCode_ReturnsUnauthorizedWithoutRepositoryAccess()
+        {
+            Mock<IUserRepository> repository = new Mock<IUserRepository>(MockBehavior.Strict);
+            Mock<IJwtService> jwt = new Mock<IJwtService>(MockBehavior.Strict);
+            UserController controller = new UserController(new UserService(repository.Object, jwt.Object), _logger.Object, _queue);
+
+            IActionResult result = await controller.ValidateResetCode(42, new PasswordReset());
+
+            Assert.Equal("Login failed", Assert.IsType<UnauthorizedObjectResult>(result).Value);
+            repository.VerifyNoOtherCalls();
+            jwt.VerifyNoOtherCalls();
         }
 
         [Theory]
@@ -123,7 +169,6 @@ namespace CricketCreations.Tests
         [InlineData("refresh", false)]
         [InlineData("update", false)]
         [InlineData("logout", false)]
-        [InlineData("set-reset", false)]
         [InlineData("reset", false)]
         [InlineData("update", true)]
         [InlineData("logout", true)]
@@ -136,7 +181,6 @@ namespace CricketCreations.Tests
             _users.Setup(service => service.GetId(null)).Returns((true, 42));
             _users.Setup(service => service.Update(It.IsAny<NewUser>(), 42)).ThrowsAsync(failure);
             _users.Setup(service => service.Logout(42)).ThrowsAsync(failure);
-            _users.Setup(service => service.SetResetPasswordCode("reader@example.test")).ThrowsAsync(failure);
             _users.Setup(service => service.ValidateResetCode(42, "code")).ThrowsAsync(failure);
             StatusCodeResult error = new StatusCodeResult(500);
             ObjectResult info = new ObjectResult("write failed") { StatusCode = 500 };
@@ -163,7 +207,7 @@ namespace CricketCreations.Tests
                 "update" => controller.Patch(new NewUser { Name = "Updated" }),
                 "password" => controller.UpdatePassword(new NewUser { Password = "replacement" }),
                 "logout" => controller.Logout(),
-                "set-reset" => controller.SetResetCode(new PasswordReset { EmailAddress = "reader@example.test" }),
+                "set-reset" => Task.FromResult(controller.SetResetCode(new PasswordReset { EmailAddress = "reader@example.test" })),
                 "reset" => controller.ValidateResetCode(42, new PasswordReset { ResetCode = "code" }),
                 _ => throw new ArgumentOutOfRangeException(nameof(action)),
             };
@@ -171,7 +215,7 @@ namespace CricketCreations.Tests
 
         private UserController CreateController()
         {
-            return new UserController(_users.Object, _logger.Object);
+            return new UserController(_users.Object, _logger.Object, _queue);
         }
     }
 }

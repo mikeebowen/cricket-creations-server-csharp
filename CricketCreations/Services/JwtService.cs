@@ -9,17 +9,24 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace CricketCreations.Services
 {
+    /// <summary>
+    /// Represent the JwtService class.
+    /// </summary>
     public class JwtService : IJwtService
     {
         private readonly string _secret;
         private readonly string _expDate;
 
+        /// <summary>
+        /// Initialize a new instance of the JwtService class.
+        /// </summary>
         public JwtService()
         {
             _secret = Environment.GetEnvironmentVariable("JWT_SECRET");
             _expDate = Environment.GetEnvironmentVariable("TOKEN_EXPIRATION_IN_MINUTES");
         }
 
+        /// <inheritdoc />
         public string GenerateSecurityToken(UserDTO userDTO)
         {
             JwtSecurityTokenHandler tokenHandler = new JwtSecurityTokenHandler();
@@ -47,6 +54,7 @@ namespace CricketCreations.Services
             return tokenHandler.WriteToken(token);
         }
 
+        /// <inheritdoc />
         public string GenerateRefreshToken()
         {
             byte[] randomNumber = new byte[255];

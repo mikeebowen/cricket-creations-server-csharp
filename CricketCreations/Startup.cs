@@ -5,7 +5,6 @@ using CricketCreations.Interfaces;
 using CricketCreations.Middleware;
 using CricketCreations.Services;
 using CricketCreationsDatabase;
-using CricketCreationsRepository;
 using CricketCreationsRepository.Interfaces;
 using CricketCreationsRepository.Repositories;
 using Microsoft.AspNetCore.Builder;
@@ -19,16 +18,30 @@ using RockLib.Logging.DependencyInjection;
 
 namespace CricketCreations
 {
+    /// <summary>
+    /// Represent the Startup class.
+    /// </summary>
     public class Startup
     {
+        /// <summary>
+        /// Initialize a new instance of the Startup class.
+        /// </summary>
         public Startup(IConfiguration configuration)
         {
             Configuration = configuration;
         }
 
+        /// <summary>
+        /// Gets or sets Configuration.
+        /// </summary>
         public IConfiguration Configuration { get; }
 
         // This method gets called by the runtime. Use this method to add services to the container.
+
+        /// <summary>
+        /// Registers application services and dependencies.
+        /// </summary>
+        /// <param name="services">The service collection to configure.</param>
         public void ConfigureServices(IServiceCollection services)
         {
             // string dbConnectionString = Environment.GetEnvironmentVariable("DB_CONNECTION_STRING");
@@ -52,19 +65,20 @@ namespace CricketCreations
             }
 
             services.AddAutoMapper(_ => { }, typeof(Startup).Assembly);
-            services.AddTransient<IBlogPostRepository, BlogPostRepository>();
-            services.AddTransient<ITagRepository, TagRepository>();
-            services.AddTransient<IUserRepository, UserRepository>();
-            services.AddTransient<IPageRepository, PageRepository>();
-            services.AddTransient<IBlogPostService, BlogPostService>();
-            services.AddSingleton<ISitemapRepository, SitemapRepository>();
-            services.AddTransient<ITagService, TagService>();
-            services.AddTransient<IUserService, UserService>();
-            services.AddTransient<IJwtService, JwtService>();
-            services.AddTransient<IPageService, PageService>();
-            services.AddTransient<IDatabaseManager, DatabaseManager>();
-            services.AddSingleton<IImageService, ImageService>();
-            services.AddSingleton<ISitemapService, SitemapService>();
+            services.AddScoped<IBlogPostRepository, BlogPostRepository>();
+            services.AddScoped<ITagRepository, TagRepository>();
+            services.AddScoped<IUserRepository, UserRepository>();
+            services.AddScoped<IPageRepository, PageRepository>();
+            services.AddScoped<ISitemapRepository, SitemapRepository>();
+            services.AddScoped<IBlogPostService, BlogPostService>();
+            services.AddScoped<ITagService, TagService>();
+            services.AddScoped<IUserService, UserService>();
+            services.AddScoped<IJwtService, JwtService>();
+            services.AddScoped<IPageService, PageService>();
+            services.AddScoped<IImageService, ImageService>();
+            services.AddScoped<ISitemapService, SitemapService>();
+            services.AddSingleton<PasswordResetQueue>();
+            services.AddHostedService<PasswordResetWorker>();
 
             string dir = Path.Join(Directory.GetCurrentDirectory(), "logs");
             Directory.CreateDirectory(dir);
@@ -84,6 +98,13 @@ namespace CricketCreations
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
+
+        /// <summary>
+        /// Configures the HTTP request pipeline.
+        /// </summary>
+        /// <param name="app">The application builder.</param>
+        /// <param name="env">The hosting environment.</param>
+        /// <param name="cricketCreationsContext">The database context used during startup.</param>
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env, CricketCreationsContext cricketCreationsContext)
         {
             cricketCreationsContext.Database.Migrate();

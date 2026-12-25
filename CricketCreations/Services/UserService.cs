@@ -12,15 +12,28 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace CricketCreations.Services
 {
+    /// <summary>
+    /// Represent the Role enum.
+    /// </summary>
     public enum Role
     {
+        /// <summary>
+        /// Represent the Administrator value.
+        /// </summary>
         Administrator,
+        /// <summary>
+        /// Represent the User value.
+        /// </summary>
         User,
     }
 
+    /// <summary>
+    /// Represent the UserService class.
+    /// </summary>
     public class UserService : IUserService
     {
-        private static readonly MapperConfiguration _config = new MapperConfiguration(config =>
+        private static readonly MapperConfiguration _config = new MapperConfiguration(
+            config =>
         {
             config.CreateMap<User, UserDTO>()
                 .ForMember(dest => dest.Salt, options => options.Ignore())
@@ -28,25 +41,31 @@ namespace CricketCreations.Services
                 .ForMember(dest => dest.Token, options => options.Ignore());
 
             config.CreateMap<UserDTO, NewUser>().ReverseMap().ForAllMembers(opts => opts.Condition((src, dest, srcMember) => srcMember != null));
-        }, NullLoggerFactory.Instance);
+        },
+            NullLoggerFactory.Instance);
 
         private static readonly IMapper _mapper = _config.CreateMapper();
 
         private readonly IUserRepository _userRepository;
         private readonly IJwtService _jwtService;
 
+        /// <summary>
+        /// Initialize a new instance of the UserService class.
+        /// </summary>
         public UserService(IUserRepository userRepository, IJwtService jwtService)
         {
             _userRepository = userRepository;
             _jwtService = jwtService;
         }
 
+        /// <inheritdoc />
         public async Task<User> GetUser(int id)
         {
             UserDTO userDTO = await _userRepository.GetUser(id);
             return _convertToUser(userDTO);
         }
 
+        /// <inheritdoc />
         public async Task<User> CheckPassword(string userName, string password)
         {
             UserDTO userDTO = await _userRepository.CheckPassword(userName, password);
@@ -58,6 +77,7 @@ namespace CricketCreations.Services
             return await _setTokens(userDTO);
         }
 
+        /// <inheritdoc />
         public async Task<AuthenticationResponse> CheckRefreshToken(int id, string refreshToken)
         {
             UserDTO userDTO = await _userRepository.CheckRefreshToken(id, refreshToken);
@@ -70,6 +90,7 @@ namespace CricketCreations.Services
             return await _generateTokens(userDTO);
         }
 
+        /// <inheritdoc />
         public async Task<User> Create(NewUser newUser)
         {
             UserDTO userDTO = _convertToUserDTO(newUser);
@@ -88,11 +109,13 @@ namespace CricketCreations.Services
             return user;
         }
 
+        /// <inheritdoc />
         public async Task<bool> IsValidId(int id)
         {
             return await _userRepository.IsValidId(id);
         }
 
+        /// <inheritdoc />
         public async Task<User> Update(NewUser user, int id)
         {
             UserDTO updatedUserDTO = _convertToUserDTO(user);
@@ -103,16 +126,19 @@ namespace CricketCreations.Services
             return _convertToUser(userDTO);
         }
 
+        /// <inheritdoc />
         public async Task<bool> UpdatePassword(int userId, string password)
         {
             return await _userRepository.UpdatePassword(userId, password);
         }
 
+        /// <inheritdoc />
         public async Task<bool> Logout(int id)
         {
             return await _userRepository.Logout(id);
         }
 
+        /// <inheritdoc />
         public (bool IdBool, int IdInt) GetId(ClaimsPrincipal user)
         {
             List<Claim> claims = user.Claims.ToList();
@@ -122,13 +148,20 @@ namespace CricketCreations.Services
             return (isInt, id);
         }
 
+        /// <inheritdoc />
         public async Task<bool> SetResetPasswordCode(string emailAddress)
         {
             return await _userRepository.SetResetPasswordCode(emailAddress);
         }
 
+        /// <inheritdoc />
         public async Task<User> ValidateResetCode(int id, string resetCode)
         {
+            if (resetCode == null)
+            {
+                return null;
+            }
+
             UserDTO userDTO = await _userRepository.ValidateResetCode(id, resetCode);
 
             if (userDTO == null)

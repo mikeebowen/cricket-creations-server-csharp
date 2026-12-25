@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Web;
 using System.Xml;
+using CricketCreationsDatabase;
 using CricketCreationsDatabase.Models;
 using CricketCreationsRepository.Interfaces;
 using CricketCreationsRepository.Models;
@@ -14,17 +15,18 @@ namespace CricketCreationsRepository.Repositories
 {
     public class SitemapRepository : ISitemapRepository
     {
-        private IDatabaseManager _databaseManager;
+        private readonly CricketCreationsContext _context;
 
-        public SitemapRepository(IDatabaseManager databaseManager)
+        public SitemapRepository(CricketCreationsContext context)
         {
-            _databaseManager = databaseManager;
+            _context = context;
         }
 
+        /// <inheritdoc />
         public List<SitemapUrlDTO> GetSitemapUrls()
         {
-            List<Page> pageDTOs = _databaseManager.Instance.Page.Where(p => p.Published == true && p.Deleted != true).ToList();
-            List<BlogPost> blogPostDTOs = _databaseManager.Instance.BlogPost.Where(b => b.Published == true && b.Deleted != true).ToList();
+            List<Page> pageDTOs = _context.Page.Where(p => p.Published == true && p.Deleted != true).ToList();
+            List<BlogPost> blogPostDTOs = _context.BlogPost.Where(b => b.Published == true && b.Deleted != true).ToList();
 
             List<SitemapUrlDTO> sitemapUrlDTOs = new List<SitemapUrlDTO>();
 

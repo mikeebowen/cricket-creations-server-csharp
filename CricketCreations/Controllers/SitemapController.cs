@@ -14,15 +14,24 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CricketCreations.Controllers
 {
+    /// <summary>
+    /// Represent the SitemapController class.
+    /// </summary>
     public class SitemapController : Controller
     {
         private ISitemapService _sitemapService;
 
+        /// <summary>
+        /// Initialize a new instance of the SitemapController class.
+        /// </summary>
         public SitemapController(ISitemapService sitemapService)
         {
             _sitemapService = sitemapService;
         }
 
+        /// <summary>
+        /// Writes the site's sitemap as XML.
+        /// </summary>
         [Route("/sitemap.xml")]
         public void Index()
         {

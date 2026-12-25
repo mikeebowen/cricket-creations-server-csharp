@@ -7,8 +7,12 @@ using Microsoft.AspNetCore.Http;
 
 namespace CricketCreations.Services
 {
+    /// <summary>
+    /// Represent the ImageService class.
+    /// </summary>
     public class ImageService : IImageService
     {
+        /// <inheritdoc />
         public async Task<Dictionary<string, string>> Save(IFormFile file, string host)
         {
             Guid guid = Guid.NewGuid();

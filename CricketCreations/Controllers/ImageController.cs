@@ -10,18 +10,29 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CricketCreations.Controllers
 {
+    /// <summary>
+    /// Represent the ImageController class.
+    /// </summary>
     [Route("api/[controller]")]
     [ApiController]
     public class ImageController : ControllerBase
     {
         private readonly IImageService _imageService;
 
+        /// <summary>
+        /// Initialize a new instance of the ImageController class.
+        /// </summary>
         public ImageController(IImageService imageService)
         {
             _imageService = imageService;
         }
 
-        // POST api/<ImageController>
+        /// <summary>
+        /// Uploads an image and returns its stored details.
+        /// </summary>
+        /// <param name="file">The image file to upload.</param>
+        /// <param name="host">The host used to create the image URL.</param>
+        /// <returns>The stored image details.</returns>
         [Authorize]
         [HttpPost]
         public async Task<Dictionary<string, string>> UploadFile([FromForm] IFormFile file, [FromHeader] string host)

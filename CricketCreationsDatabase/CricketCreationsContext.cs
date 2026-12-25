@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using CricketCreationsDatabase.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace CricketCreationsDatabase
 {
@@ -12,11 +13,13 @@ namespace CricketCreationsDatabase
     {
         public CricketCreationsContext()
         {
+            SaveChangesFailed += _handleFailedSave;
         }
 
         public CricketCreationsContext(DbContextOptions<CricketCreationsContext> options)
             : base(options)
         {
+            SaveChangesFailed += _handleFailedSave;
         }
 
         public DbSet<User> User { get; set; }
@@ -27,6 +30,7 @@ namespace CricketCreationsDatabase
 
         public DbSet<Page> Page { get; set; }
 
+        /// <inheritdoc />
         public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default(CancellationToken))
         {
             var editedEntities = ChangeTracker.Entries().Where(entry => entry.State == EntityState.Modified).ToList();
@@ -75,10 +79,25 @@ namespace CricketCreationsDatabase
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
-            string connectionString = Environment.GetEnvironmentVariable("DB_CONNECTION_STRING");
-            optionsBuilder.UseSqlServer(connectionString);
+            if (!optionsBuilder.IsConfigured)
+            {
+                string connectionString = Environment.GetEnvironmentVariable("DB_CONNECTION_STRING");
+                optionsBuilder.UseSqlServer(connectionString);
+            }
 
             // optionsBuilder.UseSqlServer("Server=.\\SQLExpress;Database=CricketCreations_Dev;Trusted_Connection=True;");
+        }
+
+        private void _handleFailedSave(object sender, SaveChangesFailedEventArgs saveChangesFailedEventArgs)
+        {
+            List<EntityEntry> changedEntries = ChangeTracker.Entries()
+                .Where(entry => entry.State == EntityState.Added || entry.State == EntityState.Modified || entry.State == EntityState.Deleted)
+                .ToList();
+
+            foreach (EntityEntry entry in changedEntries)
+            {
+                entry.State = EntityState.Detached;
+            }
         }
     }
 }
@@ -87,6 +106,10 @@ namespace CricketCreationsDatabase
 public static class ModelBuilderExtensions
 #pragma warning restore SA1402 // File may only contain a single type
 {
+    /// <summary>
+    /// Adds the initial data required by the application model.
+    /// </summary>
+    /// <param name="modelBuilder">The model builder to add seed data to.</param>
     public static void Seed(this ModelBuilder modelBuilder)
     {
         // Match the existing migration snapshot so model creation never changes seed data.

@@ -7,9 +7,11 @@ using System.Security.Claims;
 using System.Text;
 using System.Threading.Tasks;
 using CricketCreations.Controllers;
+using CricketCreations.interfaces;
 using CricketCreations.Interfaces;
 using CricketCreations.Models;
 using CricketCreations.Services;
+using CricketCreationsRepository.Interfaces;
 using CricketCreationsRepository.Models;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -112,6 +114,8 @@ namespace CricketCreations.Tests
             {
                 AuthenticationOptions authentication = provider.GetRequiredService<IOptions<AuthenticationOptions>>().Value;
                 JwtBearerOptions bearer = provider.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>().Get(JwtBearerDefaults.AuthenticationScheme);
+                using IServiceScope scope = provider.CreateScope();
+                IServiceProvider scopedProvider = scope.ServiceProvider;
                 Assert.Equal(JwtBearerDefaults.AuthenticationScheme, authentication.DefaultAuthenticateScheme);
                 Assert.Equal(JwtBearerDefaults.AuthenticationScheme, authentication.DefaultChallengeScheme);
                 Assert.Equal(JwtBearerDefaults.AuthenticationScheme, authentication.DefaultScheme);
@@ -121,16 +125,33 @@ namespace CricketCreations.Tests
                 Assert.False(bearer.TokenValidationParameters.ValidateIssuer);
                 Assert.False(bearer.TokenValidationParameters.ValidateAudience);
                 Assert.NotNull(bearer.TokenValidationParameters.IssuerSigningKey);
-                Assert.Null(provider.GetRequiredService<ISpaStaticFileProvider>().FileProvider);
-                Assert.Equal("Microsoft.EntityFrameworkCore.SqlServer", provider.GetRequiredService<CricketCreationsDatabase.CricketCreationsContext>().Database.ProviderName);
-                Assert.IsType<BlogPostService>(provider.GetRequiredService<IBlogPostService>());
-                Assert.IsType<PageService>(provider.GetRequiredService<IPageService>());
-                Assert.IsType<TagService>(provider.GetRequiredService<ITagService>());
-                Assert.IsType<UserService>(provider.GetRequiredService<IUserService>());
+                Assert.Null(scopedProvider.GetRequiredService<ISpaStaticFileProvider>().FileProvider);
+                Assert.Equal("Microsoft.EntityFrameworkCore.SqlServer", scopedProvider.GetRequiredService<CricketCreationsDatabase.CricketCreationsContext>().Database.ProviderName);
+                Assert.IsType<BlogPostService>(scopedProvider.GetRequiredService<IBlogPostService>());
+                Assert.IsType<PageService>(scopedProvider.GetRequiredService<IPageService>());
+                Assert.IsType<TagService>(scopedProvider.GetRequiredService<ITagService>());
+                Assert.IsType<UserService>(scopedProvider.GetRequiredService<IUserService>());
             }
 
             Assert.Contains(services, descriptor => descriptor.ServiceType == typeof(CricketCreationsDatabase.CricketCreationsContext)
                 && descriptor.Lifetime == ServiceLifetime.Scoped);
+            Type[] scopedServices =
+            {
+                typeof(IBlogPostRepository),
+                typeof(ITagRepository),
+                typeof(IUserRepository),
+                typeof(IPageRepository),
+                typeof(ISitemapRepository),
+                typeof(IBlogPostService),
+                typeof(ITagService),
+                typeof(IUserService),
+                typeof(IPageService),
+                typeof(ISitemapService),
+                typeof(IImageService),
+                typeof(IJwtService),
+            };
+            Assert.All(scopedServices, serviceType => Assert.Contains(services, descriptor =>
+                descriptor.ServiceType == serviceType && descriptor.Lifetime == ServiceLifetime.Scoped));
         }
 
         [Theory]

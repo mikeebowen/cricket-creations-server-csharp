@@ -5,6 +5,10 @@
 		<CodeAnalalysisRuleSet></CodeAnalalysisRuleSet>
 		<UserSecretsId>4d85dd6d-e117-46ee-8159-9f8632d302c5</UserSecretsId>
 		<Platforms>AnyCPU;x64</Platforms>
+		<EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+		<AnalysisLevel>latest</AnalysisLevel>
+		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+		<WarningsAsErrors>1591</WarningsAsErrors>
 	</PropertyGroup>
 
 	<PropertyGroup>

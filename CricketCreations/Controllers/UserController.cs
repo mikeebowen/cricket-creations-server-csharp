@@ -5,6 +5,8 @@ using System.Security.Claims;
 using System.Threading.Tasks;
 using CricketCreations.Interfaces;
 using CricketCreations.Models;
+using CricketCreations.Services;
+using CricketCreationsRepository.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -13,27 +15,42 @@ using Microsoft.EntityFrameworkCore;
 // For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 namespace CricketCreations.Controllers
 {
+    /// <summary>
+    /// Represent the UserController class.
+    /// </summary>
     [Route("api/[controller]")]
     [ApiController]
     public class UserController : ControllerBase
     {
         private readonly IUserService _userService;
         private readonly ILoggerService _loggerService;
+        private readonly PasswordResetQueue _passwordResetQueue;
 
-        public UserController(IUserService userService, ILoggerService loggerService)
+        /// <summary>
+        /// Initialize a new instance of the UserController class.
+        /// </summary>
+        public UserController(IUserService userService, ILoggerService loggerService, PasswordResetQueue passwordResetQueue)
         {
             _userService = userService;
             _loggerService = loggerService;
+            _passwordResetQueue = passwordResetQueue;
         }
 
-        // GET: api/<UserController>
+        /// <summary>
+        /// Returns the controller's sample values.
+        /// </summary>
+        /// <returns>The sample values.</returns>
         [HttpGet]
         public IEnumerable<string> Get()
         {
             return new string[] { "value1", "value2" };
         }
 
-        // GET api/<UserController>/5
+        /// <summary>
+        /// Retrieves a user by identifier.
+        /// </summary>
+        /// <param name="id">The identifier of the user.</param>
+        /// <returns>An HTTP response containing the user.</returns>
         [Authorize]
         [HttpGet("{id}")]
         public async Task<IActionResult> Get(int id)
@@ -48,6 +65,11 @@ namespace CricketCreations.Controllers
             }
         }
 
+        /// <summary>
+        /// Authenticates a user with a username and password.
+        /// </summary>
+        /// <param name="checkPasswordRequest">The credentials to validate.</param>
+        /// <returns>An HTTP response containing authentication data or an unauthorized result.</returns>
         [HttpPost("authenticate")]
         public async Task<IActionResult> Authenticate([FromBody] CheckPasswordRequest checkPasswordRequest)
         {
@@ -68,6 +90,11 @@ namespace CricketCreations.Controllers
             }
         }
 
+        /// <summary>
+        /// Exchanges a valid refresh token for authentication data.
+        /// </summary>
+        /// <param name="request">The user identifier and refresh token.</param>
+        /// <returns>An HTTP response containing refreshed authentication data.</returns>
         [HttpPost("refresh")]
         public async Task<IActionResult> Refresh([FromBody] CheckRefreshTokenRequest request)
         {
@@ -108,7 +135,11 @@ namespace CricketCreations.Controllers
         //    }
         // }
 
-        // PUT api/<UserController>/5
+        /// <summary>
+        /// Updates the authenticated user's profile.
+        /// </summary>
+        /// <param name="user">The profile data to update.</param>
+        /// <returns>An HTTP response indicating whether the profile was updated.</returns>
         [Authorize]
         [HttpPatch]
         public async Task<IActionResult> Patch([FromBody] NewUser user)
@@ -142,12 +173,20 @@ namespace CricketCreations.Controllers
             }
         }
 
-        // DELETE api/<UserController>/5
+        /// <summary>
+        /// Handles a user deletion request.
+        /// </summary>
+        /// <param name="id">The identifier of the user.</param>
         [HttpDelete("{id}")]
         public void Delete(int id)
         {
         }
 
+        /// <summary>
+        /// Changes the authenticated user's password.
+        /// </summary>
+        /// <param name="user">The new password details.</param>
+        /// <returns>An HTTP response indicating whether the password was changed.</returns>
         [Authorize]
         [HttpPost("password")]
         public async Task<IActionResult> UpdatePassword([FromBody] NewUser user)
@@ -169,6 +208,10 @@ namespace CricketCreations.Controllers
             return new BadRequestResult();
         }
 
+        /// <summary>
+        /// Logs out the authenticated user.
+        /// </summary>
+        /// <returns>An HTTP response indicating the logout result.</returns>
         [Authorize]
         [HttpDelete("logout")]
         public async Task<IActionResult> Logout()
@@ -196,26 +239,38 @@ namespace CricketCreations.Controllers
             }
         }
 
+        /// <summary>
+        /// Queues a password reset code request for the supplied email address.
+        /// </summary>
+        /// <param name="emailAddress">The email address to send a reset code to.</param>
+        /// <returns>An HTTP response acknowledging the request.</returns>
         [HttpPost("set-reset-code")]
-        public async Task<IActionResult> SetResetCode([FromBody] PasswordReset emailAddress)
+        public IActionResult SetResetCode([FromBody] PasswordReset emailAddress)
         {
             try
             {
-                bool codeSet = await _userService.SetResetPasswordCode(emailAddress.EmailAddress);
-
-                if (codeSet)
+                if (emailAddress?.EmailAddress != null &&
+                    emailAddress.EmailAddress.Length <= 200 &&
+                    !string.IsNullOrWhiteSpace(emailAddress.EmailAddress) &&
+                    !_passwordResetQueue.TryEnqueue(emailAddress.EmailAddress))
                 {
-                    return Ok();
+                    throw new InvalidOperationException("Password reset queue is full.");
                 }
-
-                return NotFound();
             }
             catch (Exception ex)
             {
-                return _loggerService.Error(ex);
+                _loggerService.Error(ex);
             }
+
+            return Ok();
         }
 
+        /// <summary>
+        /// Validates a password reset code for a user.
+        /// </summary>
+        /// <param name="id">The identifier of the user.</param>
+        /// <param name="passwordReset">The reset code to validate.</param>
+        /// <returns>An HTTP response containing the user or an error result.</returns>
         [HttpPost("validate-reset-code/{id}")]
         public async Task<IActionResult> ValidateResetCode(int id, [FromBody] PasswordReset passwordReset)
         {
@@ -229,6 +284,11 @@ namespace CricketCreations.Controllers
                 }
 
                 return new OkObjectResult(user);
+            }
+            catch (ResetCodeRateLimitException ex)
+            {
+                Response.Headers.RetryAfter = Math.Ceiling(ex.RetryAfter.TotalSeconds).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                return StatusCode(StatusCodes.Status429TooManyRequests);
             }
             catch (Exception ex)
             {

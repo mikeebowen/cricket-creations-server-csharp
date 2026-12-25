@@ -15,6 +15,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CricketCreations.Controllers
 {
+    /// <summary>
+    /// Represent the TagController class.
+    /// </summary>
     [Route("api/[controller]")]
     [ApiController]
     public class TagController : ControllerBase
@@ -24,6 +27,9 @@ namespace CricketCreations.Controllers
         private readonly ILoggerService _loggerService;
         private readonly IBlogPostService _blogPostService;
 
+        /// <summary>
+        /// Initialize a new instance of the TagController class.
+        /// </summary>
         public TagController(ITagService tagService, IUserService userService, ILoggerService loggerService, IBlogPostService blogPostService)
         {
             _tagService = tagService;
@@ -32,7 +38,13 @@ namespace CricketCreations.Controllers
             _blogPostService = blogPostService;
         }
 
-        // GET: api/<TagController>
+        /// <summary>
+        /// Retrieves a page of tags, optionally filtered by user.
+        /// </summary>
+        /// <param name="page">The one-based page number.</param>
+        /// <param name="count">The maximum number of tags to return.</param>
+        /// <param name="userId">An optional user identifier to filter by.</param>
+        /// <returns>An HTTP response containing the requested tags and total count.</returns>
         [HttpGet]
         public async Task<IActionResult> Get([FromQuery(Name = "page")] string page, [FromQuery(Name = "count")] string count, [FromQuery(Name = "userId")] string userId)
         {
@@ -72,7 +84,13 @@ namespace CricketCreations.Controllers
             }
         }
 
-        // GET: api/<TagController>
+        /// <summary>
+        /// Retrieves a page of blog posts associated with a tag.
+        /// </summary>
+        /// <param name="page">The one-based page number.</param>
+        /// <param name="count">The maximum number of blog posts to return.</param>
+        /// <param name="tagName">The tag name to filter by.</param>
+        /// <returns>An HTTP response containing the matching blog posts and total count.</returns>
         [HttpGet("blogposts")]
         public async Task<IActionResult> GetBlogPosts([FromQuery(Name = "page")] string page, [FromQuery(Name = "count")] string count, [FromQuery(Name = "tagName")] string tagName)
         {
@@ -112,7 +130,11 @@ namespace CricketCreations.Controllers
             }
         }
 
-        // GET api/<TagController>/5
+        /// <summary>
+        /// Retrieves a tag by identifier.
+        /// </summary>
+        /// <param name="id">The identifier of the tag.</param>
+        /// <returns>An HTTP response containing the tag.</returns>
         [HttpGet("{id}")]
         public async Task<IActionResult> Get(int id)
         {
@@ -127,7 +149,12 @@ namespace CricketCreations.Controllers
             }
         }
 
-        // POST api/<TagController>
+        /// <summary>
+        /// Creates a tag and associates it with a blog post for the authenticated user.
+        /// </summary>
+        /// <param name="data">The tag and blog post details.</param>
+        /// <returns>An HTTP response containing the created tag.</returns>
+        [Authorize]
         [HttpPost]
         public async Task<IActionResult> Post([FromBody] TagData data)
         {
@@ -153,7 +180,11 @@ namespace CricketCreations.Controllers
             }
         }
 
-        // PUT api/<TagController>/5
+        /// <summary>
+        /// Updates a tag for the authenticated user.
+        /// </summary>
+        /// <param name="tag">The tag data to update.</param>
+        /// <returns>An HTTP response containing the updated tag.</returns>
         [Authorize]
         [HttpPatch]
         public async Task<IActionResult> Patch([FromBody] Tag tag)
@@ -186,7 +217,11 @@ namespace CricketCreations.Controllers
             }
         }
 
-        // DELETE api/<TagController>/5
+        /// <summary>
+        /// Deletes a tag by identifier.
+        /// </summary>
+        /// <param name="id">The identifier of the tag.</param>
+        /// <returns>An HTTP response indicating whether the tag was deleted.</returns>
         [Authorize]
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
@@ -212,17 +247,34 @@ namespace CricketCreations.Controllers
             }
         }
 
+        /// <summary>
+        /// Represent the TagData class.
+        /// </summary>
         public class TagData : IValidatableObject
         {
+            /// <summary>
+            /// Gets or sets Name.
+            /// </summary>
             [Required]
             public string Name { get; set; }
 
+            /// <summary>
+            /// Gets or sets UserId.
+            /// </summary>
             [Required]
             public int UserId { get; set; }
 
+            /// <summary>
+            /// Gets or sets BlogPostId.
+            /// </summary>
             [Required]
             public int BlogPostId { get; set; }
 
+            /// <summary>
+            /// Validates the tag data before it is accepted.
+            /// </summary>
+            /// <param name="validationContext">The validation context.</param>
+            /// <returns>The validation errors, if any.</returns>
             public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
             {
                 List<ValidationResult> validationResults = new List<ValidationResult>();

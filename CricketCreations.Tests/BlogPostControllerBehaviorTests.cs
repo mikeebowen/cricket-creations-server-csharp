@@ -5,6 +5,7 @@ using CricketCreations.Controllers;
 using CricketCreations.Interfaces;
 using CricketCreations.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Moq;
 using Newtonsoft.Json.Linq;
@@ -29,7 +30,8 @@ namespace CricketCreations.Tests
             _users.Setup(service => service.GetId(null)).Returns((authenticated, authenticated ? 42 : 0));
             _users.Setup(service => service.IsValidId(12)).ReturnsAsync(true);
             _posts.Setup(service => service.GetCount()).ReturnsAsync(posts.Count);
-            _posts.Setup(service => service.GetCount(12)).ReturnsAsync(posts.Count);
+            _posts.Setup(service => service.GetPublishedCount(12)).ReturnsAsync(posts.Count);
+            _posts.Setup(service => service.GetCount(42)).ReturnsAsync(posts.Count);
             if (authenticated)
             {
                 _posts.Setup(service => service.AdminRead(1, 10, 42)).ReturnsAsync(posts);
@@ -60,10 +62,40 @@ namespace CricketCreations.Tests
         public async Task Listing_RejectsInvalidOrUnknownAuthor(string id)
         {
             _posts.Setup(service => service.GetCount()).ReturnsAsync(0);
-            _posts.Setup(service => service.GetCount(12)).ReturnsAsync(0);
+            _posts.Setup(service => service.GetPublishedCount(12)).ReturnsAsync(0);
             _users.Setup(service => service.IsValidId(12)).ReturnsAsync(false);
 
             Assert.Equal(406, Assert.IsType<StatusCodeResult>(await CreateController().Get("1", "10", id)).StatusCode);
+        }
+
+        [Theory]
+        [InlineData(false, null, "2", "2", 3, 200)]
+        [InlineData(false, null, "3", "2", 3, 406)]
+        [InlineData(false, "12", "2", "1", 1, 406)]
+        [InlineData(true, "12", "2", "1", 2, 200)]
+        [InlineData(true, null, "3", "1", 2, 406)]
+        [InlineData(false, null, "2147483647", "2147483647", 1, 406)]
+        [InlineData(false, null, "2", "1", 0, 406)]
+        public async Task Listing_EnforcesSelectedListingBounds(bool authenticated, string authorId, string page, string count, int total, int status)
+        {
+            _users.Setup(service => service.GetId(null)).Returns((authenticated, 42));
+            _users.Setup(service => service.IsValidId(12)).ReturnsAsync(true);
+            _posts.Setup(service => service.GetCount()).ReturnsAsync(total);
+            _posts.Setup(service => service.GetPublishedCount(12)).ReturnsAsync(total);
+            _posts.Setup(service => service.GetCount(42)).ReturnsAsync(total);
+            _posts.Setup(service => service.Read(It.IsAny<int>(), It.IsAny<int>())).ReturnsAsync(new List<BlogPost>());
+            _posts.Setup(service => service.Read(It.IsAny<int>(), It.IsAny<int>(), 12)).ReturnsAsync(new List<BlogPost>());
+            _posts.Setup(service => service.AdminRead(It.IsAny<int>(), It.IsAny<int>(), 42)).ReturnsAsync(new List<BlogPost>());
+
+            IActionResult result = await CreateController().Get(page, count, authorId);
+
+            Assert.Equal(status, Assert.IsAssignableFrom<IStatusCodeActionResult>(result).StatusCode);
+            if (status == 406)
+            {
+                _posts.Verify(service => service.Read(It.IsAny<int>(), It.IsAny<int>()), Times.Never);
+                _posts.Verify(service => service.Read(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>()), Times.Never);
+                _posts.Verify(service => service.AdminRead(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>()), Times.Never);
+            }
         }
 
         [Fact]
@@ -146,6 +178,7 @@ namespace CricketCreations.Tests
             Exception failure = databaseFailure ? new DbUpdateException("write failed") : new InvalidOperationException("failed");
             _users.Setup(service => service.GetId(null)).Returns((true, 42));
             _posts.Setup(service => service.GetCount()).ThrowsAsync(failure);
+            _posts.Setup(service => service.GetCount(42)).ThrowsAsync(failure);
             _posts.Setup(service => service.Read(7)).ThrowsAsync(failure);
             _posts.Setup(service => service.Create(It.IsAny<BlogPost>(), 42)).ThrowsAsync(failure);
             _posts.Setup(service => service.Update(It.IsAny<BlogPost>(), 42)).ThrowsAsync(failure);

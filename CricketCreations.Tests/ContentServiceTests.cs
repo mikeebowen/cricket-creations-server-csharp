@@ -72,7 +72,23 @@ namespace CricketCreations.Tests
             Assert.Equal(post.Created, mapped.Created);
             Assert.Equal(post.LastUpdated, mapped.LastUpdated);
             Assert.Equal("dotnet", Assert.Single(mapped.Tags).Name);
-            Assert.Single(repository.Invocations);
+            switch (scope)
+            {
+                case "public":
+                    repository.Verify(repo => repo.Read(2, 5), Times.Once);
+                    break;
+                case "author":
+                    repository.Verify(repo => repo.Read(2, 5, 42), Times.Once);
+                    break;
+                case "admin":
+                    repository.Verify(repo => repo.AdminRead(2, 5, 42), Times.Once);
+                    break;
+                case "tag":
+                    repository.Verify(repo => repo.ReadByTagName(2, 5, "dotnet"), Times.Once);
+                    break;
+            }
+
+            repository.VerifyNoOtherCalls();
         }
 
         [Theory]
@@ -119,6 +135,7 @@ namespace CricketCreations.Tests
             repository.Setup(repo => repo.Delete(7)).ReturnsAsync(exists);
             repository.Setup(repo => repo.GetCount()).ReturnsAsync(8);
             repository.Setup(repo => repo.GetCount(42)).ReturnsAsync(2);
+            repository.Setup(repo => repo.GetPublishedCount(42)).ReturnsAsync(1);
             BlogPostService service = new BlogPostService(repository.Object, _mapper);
 
             BlogPost result = await service.Read(7);
@@ -127,6 +144,7 @@ namespace CricketCreations.Tests
             Assert.Equal(exists, await service.Delete(7));
             Assert.Equal(8, await service.GetCount());
             Assert.Equal(2, await service.GetCount(42));
+            Assert.Equal(1, await service.GetPublishedCount(42));
             repository.VerifyAll();
         }
 
@@ -267,7 +285,9 @@ namespace CricketCreations.Tests
                 Assert.Equal(saved.Name, result.Name);
             }
 
-            Assert.Single(repository.Invocations);
+            Assert.Equal(
+                update ? nameof(ITagRepository.Update) : nameof(ITagRepository.Create),
+                Assert.Single(repository.Invocations).Method.Name);
         }
 
         [Theory]

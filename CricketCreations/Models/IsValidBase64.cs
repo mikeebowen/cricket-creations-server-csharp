@@ -6,8 +6,14 @@ using System.Threading.Tasks;
 
 namespace CricketCreations.Models
 {
+    /// <summary>
+    /// Represent the IsValidBase64 class.
+    /// </summary>
     public class IsValidBase64 : ValidationAttribute
     {
+        /// <summary>
+        /// Perform the IsValid operation.
+        /// </summary>
         protected override ValidationResult IsValid(object value, ValidationContext validationContext)
         {
             if (value == null)
