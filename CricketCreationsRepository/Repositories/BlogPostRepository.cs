@@ -265,6 +265,11 @@ namespace CricketCreationsRepository.Repositories
             return await _context.BlogPost.Where(b => b.Deleted == false && b.User.Id == id).CountAsync();
         }
 
+        public async Task<int> GetPublishedCount(int userId)
+        {
+            return await _context.BlogPost.Where(b => !b.Deleted && b.Published && b.User.Id == userId).CountAsync();
+        }
+
         private static BlogPostDTO _convertToBlogPostDTO(BlogPost blogPost)
         {
             if (blogPost == null)

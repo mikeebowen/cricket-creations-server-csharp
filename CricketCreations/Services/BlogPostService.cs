@@ -80,6 +80,11 @@ namespace CricketCreations.Services
             return await _blogPostRepository.GetCount(id);
         }
 
+        public async Task<int> GetPublishedCount(int userId)
+        {
+            return await _blogPostRepository.GetPublishedCount(userId);
+        }
+
         private BlogPost _convertToBlogPost(BlogPostDTO blogPostDTO)
         {
             if (blogPostDTO == null)
