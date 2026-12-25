@@ -249,7 +249,10 @@ namespace CricketCreations.Controllers
         {
             try
             {
-                if (!_passwordResetQueue.TryEnqueue(emailAddress?.EmailAddress))
+                if (emailAddress?.EmailAddress != null &&
+                    emailAddress.EmailAddress.Length <= 200 &&
+                    !string.IsNullOrWhiteSpace(emailAddress.EmailAddress) &&
+                    !_passwordResetQueue.TryEnqueue(emailAddress.EmailAddress))
                 {
                     throw new InvalidOperationException("Password reset queue is full.");
                 }
