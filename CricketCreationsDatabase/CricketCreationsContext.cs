@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using CricketCreationsDatabase.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace CricketCreationsDatabase
 {
@@ -12,11 +13,13 @@ namespace CricketCreationsDatabase
     {
         public CricketCreationsContext()
         {
+            SaveChangesFailed += _handleFailedSave;
         }
 
         public CricketCreationsContext(DbContextOptions<CricketCreationsContext> options)
             : base(options)
         {
+            SaveChangesFailed += _handleFailedSave;
         }
 
         public DbSet<User> User { get; set; }
@@ -75,10 +78,25 @@ namespace CricketCreationsDatabase
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
-            string connectionString = Environment.GetEnvironmentVariable("DB_CONNECTION_STRING");
-            optionsBuilder.UseSqlServer(connectionString);
+            if (!optionsBuilder.IsConfigured)
+            {
+                string connectionString = Environment.GetEnvironmentVariable("DB_CONNECTION_STRING");
+                optionsBuilder.UseSqlServer(connectionString);
+            }
 
             // optionsBuilder.UseSqlServer("Server=.\\SQLExpress;Database=CricketCreations_Dev;Trusted_Connection=True;");
+        }
+
+        private void _handleFailedSave(object sender, SaveChangesFailedEventArgs saveChangesFailedEventArgs)
+        {
+            List<EntityEntry> changedEntries = ChangeTracker.Entries()
+                .Where(entry => entry.State == EntityState.Added || entry.State == EntityState.Modified || entry.State == EntityState.Deleted)
+                .ToList();
+
+            foreach (EntityEntry entry in changedEntries)
+            {
+                entry.State = EntityState.Detached;
+            }
         }
     }
 }

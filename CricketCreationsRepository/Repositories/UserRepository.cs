@@ -9,6 +9,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using AutoMapper;
+using CricketCreationsDatabase;
 using CricketCreationsDatabase.Models;
 using CricketCreationsRepository.Interfaces;
 using CricketCreationsRepository.Models;
@@ -40,17 +41,17 @@ namespace CricketCreationsRepository.Repositories
 
         private static readonly IMapper _mapper = _config.CreateMapper();
 
-        private readonly IDatabaseManager _databaseManager;
+        private readonly CricketCreationsContext _context;
         private readonly Func<DateTime> _now;
 
-        public UserRepository(IDatabaseManager databaseManager)
-            : this(databaseManager, () => DateTime.Now)
+        public UserRepository(CricketCreationsContext context)
+            : this(context, () => DateTime.Now)
         {
         }
 
-        internal UserRepository(IDatabaseManager databaseManager, Func<DateTime> now)
+        internal UserRepository(CricketCreationsContext context, Func<DateTime> now)
         {
-            _databaseManager = databaseManager;
+            _context = context;
             _now = now;
         }
 
@@ -66,20 +67,20 @@ namespace CricketCreationsRepository.Repositories
 
         public async Task<UserDTO> GetUser(int id)
         {
-            User user = await _databaseManager.Instance.User.Where(u => u.Id == id).FirstOrDefaultAsync();
+            User user = await _context.User.Where(u => u.Id == id).FirstOrDefaultAsync();
             return _convertToUserDTO(user);
         }
 
         public async Task<bool> UpdatePassword(int userId, string password)
         {
-            User user = await _databaseManager.Instance.FindAsync<User>(userId);
+            User user = await _context.FindAsync<User>(userId);
 
             if (user != null)
             {
                 user.Salt = _getSalt();
                 user.Password = HashPassword(password, user.Salt);
 
-                await _databaseManager.Instance.SaveChangesAsync();
+                await _context.SaveChangesAsync();
                 return true;
             }
             else
@@ -90,7 +91,7 @@ namespace CricketCreationsRepository.Repositories
 
         public async Task<UserDTO> CheckPassword(string userName, string password)
         {
-            User user = await _databaseManager.Instance.User.Where(u => u.Email == userName || u.UserName == userName).FirstOrDefaultAsync();
+            User user = await _context.User.Where(u => u.Email == userName || u.UserName == userName).FirstOrDefaultAsync();
 
             if (user == null)
             {
@@ -107,7 +108,7 @@ namespace CricketCreationsRepository.Repositories
 
         public async Task<UserDTO> CheckRefreshToken(int id, string token)
         {
-            User user = await _databaseManager.Instance.User.FindAsync(id);
+            User user = await _context.User.FindAsync(id);
 
             if (user == null)
             {
@@ -128,7 +129,7 @@ namespace CricketCreationsRepository.Repositories
 
         public async Task<UserDTO> Update(UserDTO userDTO)
         {
-            User user = await _databaseManager.Instance.User.FindAsync(userDTO.Id);
+            User user = await _context.User.FindAsync(userDTO.Id);
             if (user != null)
             {
                 User updatedUser = _convertToUser(userDTO);
@@ -150,7 +151,7 @@ namespace CricketCreationsRepository.Repositories
                     }
                 }
 
-                await _databaseManager.Instance.SaveChangesAsync();
+                await _context.SaveChangesAsync();
                 return _convertToUserDTO(user);
             }
 
@@ -159,7 +160,7 @@ namespace CricketCreationsRepository.Repositories
 
         public async Task<bool> IsValidId(int id)
         {
-            User user = await _databaseManager.Instance.User.FindAsync(id);
+            User user = await _context.User.FindAsync(id);
 
             return user != null;
         }
@@ -172,19 +173,19 @@ namespace CricketCreationsRepository.Repositories
             user.Salt = _getSalt();
             user.Password = HashPassword(password, user.Salt);
 
-            User newUser = _databaseManager.Instance.User.Add(user).Entity;
+            User newUser = _context.User.Add(user).Entity;
 
-            await _databaseManager.Instance.SaveChangesAsync();
+            await _context.SaveChangesAsync();
 
             return _convertToUserDTO(newUser);
         }
 
         public async Task<bool> Logout(int id)
         {
-            User user = await _databaseManager.Instance.User.FindAsync(id);
+            User user = await _context.User.FindAsync(id);
             user.RefreshToken = null;
 
-            await _databaseManager.Instance.SaveChangesAsync();
+            await _context.SaveChangesAsync();
             return true;
         }
 
@@ -195,7 +196,7 @@ namespace CricketCreationsRepository.Repositories
                 return false;
             }
 
-            User user = await _databaseManager.Instance.User.Where(u => u.Email == toEmail).FirstOrDefaultAsync();
+            User user = await _context.User.Where(u => u.Email == toEmail).FirstOrDefaultAsync();
 
             string resetCode = RandomNumberGenerator.GetInt32(0, 10_000_000).ToString("D7");
 
@@ -206,7 +207,7 @@ namespace CricketCreationsRepository.Repositories
                 user.ResetCode = HashPassword(resetCode, user.Salt);
                 user.ResetCodeExpiration = DateTime.Now.AddHours(1);
 
-                await _databaseManager.Instance.SaveChangesAsync();
+                await _context.SaveChangesAsync();
 
                 string apiKey = Environment.GetEnvironmentVariable("EMAIL_API_KEY");
                 SendGridClient client = new SendGridClient(apiKey);
@@ -237,8 +238,8 @@ namespace CricketCreationsRepository.Repositories
 
         public async Task<UserDTO> ValidateResetCode(int id, string resetCode)
         {
-            using IDbContextTransaction transaction = await _databaseManager.Instance.Database.BeginTransactionAsync();
-            User user = await _databaseManager.Instance.User
+            using IDbContextTransaction transaction = await _context.Database.BeginTransactionAsync();
+            User user = await _context.User
                 .FromSqlInterpolated($"SELECT * FROM [User] WITH (UPDLOCK, ROWLOCK) WHERE [Id] = {id}")
                 .SingleOrDefaultAsync();
 
@@ -248,7 +249,7 @@ namespace CricketCreationsRepository.Repositories
             }
 
             UserDTO result = ValidateResetCode(user, resetCode, _now());
-            await _databaseManager.Instance.SaveChangesAsync();
+            await _context.SaveChangesAsync();
             await transaction.CommitAsync();
             return result;
         }

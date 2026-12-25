@@ -4,12 +4,10 @@ using System.Linq;
 using System.Threading.Tasks;
 using CricketCreationsDatabase;
 using CricketCreationsDatabase.Models;
-using CricketCreationsRepository.Interfaces;
 using CricketCreationsRepository.Models;
 using CricketCreationsRepository.Repositories;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using Moq;
 using Xunit;
 
 namespace CricketCreations.Tests
@@ -170,9 +168,7 @@ namespace CricketCreations.Tests
 
         private static UserRepository CreateRepository(CricketCreationsContext context, DateTime now)
         {
-            Mock<IDatabaseManager> manager = new Mock<IDatabaseManager>();
-            manager.SetupGet(value => value.Instance).Returns(context);
-            return new UserRepository(manager.Object, () => now);
+            return new UserRepository(context, () => now);
         }
     }
 }
