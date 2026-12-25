@@ -3,8 +3,12 @@ using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using CricketCreations.Controllers;
 using CricketCreations.interfaces;
@@ -15,8 +19,9 @@ using CricketCreationsRepository.Interfaces;
 using CricketCreationsRepository.Models;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.SpaServices.StaticFiles;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -125,7 +130,6 @@ namespace CricketCreations.Tests
                 Assert.False(bearer.TokenValidationParameters.ValidateIssuer);
                 Assert.False(bearer.TokenValidationParameters.ValidateAudience);
                 Assert.NotNull(bearer.TokenValidationParameters.IssuerSigningKey);
-                Assert.Null(scopedProvider.GetRequiredService<ISpaStaticFileProvider>().FileProvider);
                 Assert.Equal("Microsoft.EntityFrameworkCore.SqlServer", scopedProvider.GetRequiredService<CricketCreationsDatabase.CricketCreationsContext>().Database.ProviderName);
                 Assert.IsType<BlogPostService>(scopedProvider.GetRequiredService<IBlogPostService>());
                 Assert.IsType<PageService>(scopedProvider.GetRequiredService<IPageService>());
@@ -152,6 +156,59 @@ namespace CricketCreations.Tests
             };
             Assert.All(scopedServices, serviceType => Assert.Contains(services, descriptor =>
                 descriptor.ServiceType == serviceType && descriptor.Lifetime == ServiceLifetime.Scoped));
+        }
+
+        [Fact]
+        public async Task Startup_PipelineServesImagesAndApiRoutesButNotSpaFiles()
+        {
+            string webRoot = Path.Combine(_directory, "wwwroot");
+            string imagePath = Path.Combine(webRoot, "Images");
+            Directory.CreateDirectory(imagePath);
+            await File.WriteAllTextAsync(Path.Combine(webRoot, "index.html"), "backend index");
+            await File.WriteAllTextAsync(Path.Combine(imagePath, "test.png"), "image");
+
+            Mock<ISitemapService> sitemap = new Mock<ISitemapService>();
+            sitemap.Setup(value => value.GetSiteMap()).Returns(new List<SitemapUrl>());
+            WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
+            {
+                EnvironmentName = "Development",
+                ContentRootPath = _directory,
+                WebRootPath = webRoot,
+                ApplicationName = typeof(Startup).Assembly.GetName().Name,
+            });
+            builder.WebHost.UseUrls("http://127.0.0.1:0");
+            builder.Services.AddSingleton(sitemap.Object);
+            builder.Services.AddSingleton(Mock.Of<IUserService>());
+            builder.Services.AddSingleton(Mock.Of<ILoggerService>());
+            PasswordResetQueue queue = new PasswordResetQueue();
+            builder.Services.AddSingleton(queue);
+            builder.Services.AddAuthentication();
+            builder.Services.AddAuthorization();
+            builder.Services.AddControllers();
+            await using WebApplication app = builder.Build();
+            Startup.ConfigurePipeline(app, app.Environment, app.Lifetime);
+            await app.StartAsync();
+            using HttpClient client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+            try
+            {
+                foreach (string path in new[] { "/", "/blog/1", "/index.html", "/api/unknown" })
+                {
+                    using HttpResponseMessage response = await client.GetAsync(path);
+                    Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+                }
+
+                Assert.Equal("image", await client.GetStringAsync("/Images/test.png"));
+                Assert.Contains(client.BaseAddress + "blog", await client.GetStringAsync("/sitemap.xml"));
+                using HttpResponseMessage apiResponse = await client.PostAsJsonAsync(
+                    "/api/user/set-reset-code", new PasswordReset { EmailAddress = "reader@example.test" });
+                Assert.Equal(HttpStatusCode.OK, apiResponse.StatusCode);
+                Assert.Equal("reader@example.test", await queue.DequeueAsync(CancellationToken.None).AsTask().WaitAsync(TimeSpan.FromSeconds(5)));
+            }
+            finally
+            {
+                await app.StopAsync();
+            }
         }
 
         [Theory]

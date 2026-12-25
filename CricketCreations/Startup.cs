@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using RockLib.Logging;
 using RockLib.Logging.DependencyInjection;
@@ -48,21 +49,6 @@ namespace CricketCreations
             // services.AddDbContext<CricketCreationsContext>(opt => opt.UseSqlServer(dbConnectionString));
             services.AddControllers();
             services.AddTokenAuthentication(Configuration);
-
-            if (Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development")
-            {
-                services.AddSpaStaticFiles(configuration =>
-                {
-                    configuration.RootPath = "clientapp";
-                });
-            }
-            else
-            {
-                services.AddSpaStaticFiles(configuration =>
-                {
-                    configuration.RootPath = "clientapp/dist";
-                });
-            }
 
             services.AddAutoMapper(_ => { }, typeof(Startup).Assembly);
             services.AddScoped<IBlogPostRepository, BlogPostRepository>();
@@ -105,10 +91,15 @@ namespace CricketCreations
         /// <param name="app">The application builder.</param>
         /// <param name="env">The hosting environment.</param>
         /// <param name="cricketCreationsContext">The database context used during startup.</param>
-        public void Configure(IApplicationBuilder app, IWebHostEnvironment env, CricketCreationsContext cricketCreationsContext)
+        /// <param name="lifetime">The application lifetime used to release the image file provider.</param>
+        public void Configure(IApplicationBuilder app, IWebHostEnvironment env, CricketCreationsContext cricketCreationsContext, IHostApplicationLifetime lifetime)
         {
             cricketCreationsContext.Database.Migrate();
+            ConfigurePipeline(app, env, lifetime);
+        }
 
+        internal static void ConfigurePipeline(IApplicationBuilder app, IWebHostEnvironment env, IHostApplicationLifetime lifetime)
+        {
             if (env.IsDevelopment())
             {
                 app.UseDeveloperExceptionPage();
@@ -119,40 +110,22 @@ namespace CricketCreations
                 app.UseHttpsRedirection();
             }
 
-            app.UseDefaultFiles();
             app.UseRouting();
-            app.UseSpaStaticFiles();
             app.UseAuthentication();
             app.UseAuthorization();
-            app.UseStaticFiles();
+            string imagePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "Images");
+            Directory.CreateDirectory(imagePath);
+            PhysicalFileProvider imageFiles = new PhysicalFileProvider(imagePath);
+            lifetime.ApplicationStopped.Register(imageFiles.Dispose);
+            app.UseStaticFiles(new StaticFileOptions
+            {
+                FileProvider = imageFiles,
+                RequestPath = "/Images",
+            });
 
             app.UseEndpoints(endpoints =>
             {
                 endpoints.MapControllers();
-                endpoints.MapFallbackToFile("/index.html");
-            });
-
-            // WebRootPath == null workaround. - from https://github.com/aspnet/Mvc/issues/6688
-            if (string.IsNullOrWhiteSpace(env.WebRootPath))
-            {
-                env.WebRootPath = Path.Combine(Directory.GetCurrentDirectory(), "clientapp", "dist");
-            }
-
-            app.UseSpa(spa =>
-            {
-                if (env.IsDevelopment())
-                {
-                    spa.Options.SourcePath = "clientapp";
-                }
-                else
-                {
-                    spa.Options.SourcePath = "clientapp/dist";
-                }
-
-                // if (env.IsDevelopment())
-                // {
-                //    spa.UseVueCli(npmScript: "serve");
-                // }
             });
         }
     }

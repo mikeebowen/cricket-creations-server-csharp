@@ -2,8 +2,8 @@
 
 An ASP.NET Core backend for a portfolio website and blog. It provides APIs for
 blog posts, editable pages, tags, user authentication, and image uploads, plus an
-XML sitemap. The application can also serve the Vue frontend, which lives in a
-separate Git submodule.
+XML sitemap. The Vue frontend lives in a separate Git submodule and is served
+by its own web server, which proxies backend requests.
 
 ## Technology and project layout
 
@@ -30,8 +30,8 @@ types. Dependency registration and the HTTP pipeline are configured in
 - A disposable local SQL Server database for running the application. SQL Server
   integration tests are optional and require an isolated SQL Server instance.
 - Git, including submodule support if working with the frontend.
-- Node.js and npm only for frontend development or publishing the complete app.
-  The deployment workflow currently uses Node.js 18.x; consult the
+- Node.js and npm for building or developing the frontend, plus Nginx for the
+  supplied standalone frontend server configuration. Consult the
   [frontend repository](https://github.com/mikeebowen/cricket-creations-client)
   for its setup and compatibility requirements.
 
@@ -48,10 +48,8 @@ Set-Location cricket-creations-server-csharp
 dotnet build CricketCreations.sln --configuration Release
 ```
 
-The build restores NuGet dependencies automatically. Release builds and backend
-tests do not require initializing or building `clientapp`. Debug builds can run
-`npm install --legacy-peer-deps` when frontend dependencies are missing, so use
-Release for backend-only work.
+The build restores NuGet dependencies automatically. Backend builds, tests, and
+publishing do not require Node.js or an initialized `clientapp` submodule.
 
 ### 2. Configure a local environment
 
@@ -93,7 +91,7 @@ the hosting environment's secret/configuration settings.
 
 ### 3. Run the API
 
-Run from the web project directory so relative static-file, upload, and log paths
+Run from the web project directory so relative upload and log paths
 resolve beneath that project:
 
 ```powershell
@@ -108,20 +106,40 @@ Invoke-RestMethod "http://localhost:5000/api/blogpost?page=1&count=10"
 ```
 
 The API requires a reachable, configured database even when the frontend is not
-initialized. Browser navigation to SPA routes additionally requires frontend
-assets; an API-only build is not a complete website build.
+initialized. It does not serve the SPA; run the frontend server separately.
 
-### 4. Optional: initialize the frontend
+### 4. Build and serve the frontend
 
-From the repository root:
+Initialize the submodule and build its assets from the repository root:
 
 ```powershell
 git submodule update --init --recursive
+npm install --prefix CricketCreations/clientapp --legacy-peer-deps
+npm run build --prefix CricketCreations/clientapp
 ```
 
-Follow the frontend repository's instructions for its development server. The
-backend does not currently start the Vue development server automatically.
-Keep frontend changes and submodule revision updates intentional.
+On Linux, with Nginx installed, run the supplied local configuration in another
+terminal from the repository root:
+
+```bash
+mkdir -p CricketCreations/clientapp/node_modules/.cache/nginx
+nginx -p "$PWD/CricketCreations/clientapp/" \
+  -c "$PWD/deploy/frontend/nginx.conf" \
+  -g 'daemon off; pid node_modules/.cache/nginx/nginx.pid;'
+```
+
+Open `http://localhost:8080`. Nginx serves `clientapp/dist` and proxies `/api`,
+`/Images/`, and `/sitemap.xml` to the backend at `http://127.0.0.1:5000`,
+preserving the browser's host. Client-side routes fall back to `index.html`.
+The configuration is for local development: it binds only to loopback, uses
+HTTP, and expects the standard `/etc/nginx/mime.types` file. Set `SITE_BASE` to
+`http://localhost:8080` for locally generated password-reset links. Nginx uses
+the frontend's ignored `node_modules/.cache/nginx` directory for temporary files.
+
+The frontend's Vue development server is also available via `npm run serve
+--prefix CricketCreations/clientapp`; its existing `/api` proxy targets port
+5000. Use the Nginx configuration above when testing the image and sitemap
+proxy routes as well.
 
 ## API overview
 
@@ -244,25 +262,36 @@ that warning to bypass a model/snapshot mismatch.
 
 ## Publishing and Azure deployment
 
-Publishing the web project installs and builds the frontend through its MSBuild
-publish target. Unlike backend builds/tests, it requires the initialized
-submodule, Node.js, and npm:
+Publish the backend independently:
 
 ```powershell
-git submodule update --init --recursive
 dotnet publish CricketCreations\CricketCreations.csproj --configuration Release --output .\artifacts\publish
 ```
 
-The publish target runs `npm install --legacy-peer-deps` and `npm run build`, then
-copies frontend output into the published `wwwroot`.
+Build `clientapp` separately and deploy its `dist` directory to a separate web
+server. Configure that server to return `index.html` for SPA routes and proxy
+`/api`, `/Images/`, and `/sitemap.xml` to the backend. Preserve the public
+frontend `Host` header so image URLs and sitemap links point to the frontend.
+The backend's production HTTPS redirection requires an HTTPS upstream: terminate
+TLS at the frontend server, proxy to the backend over HTTPS, and validate the
+backend certificate. If the backend host requires a particular `Host` header,
+configure it to accept the public frontend host before using this proxy setup.
+Set `SITE_BASE` to the public frontend HTTPS origin for password-reset links.
+The supplied Nginx configuration is a local HTTP example, not a production TLS
+configuration.
+
+**Deployment transition:** provision and verify the separate frontend and its
+proxy before deploying the API-only backend. Otherwise the existing site will no
+longer serve frontend pages after deployment. The backend preserves uploaded
+images under `/Images/`; it no longer serves SPA assets or route fallbacks.
 
 The [Azure deployment workflow](./.github/workflows/azure-webapps-dotnet-core.yml)
 runs only when a GitHub release is published, deploying the release's tagged
 commit. Published prereleases also trigger deployment; draft releases, branch
 pushes, tag pushes alone, and manual workflow dispatch do not. It gates on
-coverage, builds the solution, initializes the frontend, publishes the web app,
-and deploys to Azure App Service using the `AZURE_WEBAPP_PUBLISH_PROFILE` GitHub
-secret. Update the workflow's app name and deployment settings for another host.
+coverage, builds and publishes the API, and deploys it to Azure App Service using
+the `AZURE_WEBAPP_PUBLISH_PROFILE` GitHub secret. It does not build or deploy the
+frontend. Update the workflow's app name and deployment settings for another host.
 
 The App Service runtime stack must be .NET 10. Set the environment variables
 listed above in the deployed slot, including `TOKEN_EXPIRATION_IN_MINUTES`.
@@ -280,8 +309,7 @@ them across deployments or scaled-out instances.
 | Application fails at startup | Verify `JWT_SECRET`, the SQL connection string, database reachability, and migration permissions. |
 | Token issuance fails | Set a sufficiently long `JWT_SECRET` and a valid positive `TOKEN_EXPIRATION_IN_MINUTES`. |
 | EF reports pending model changes | Check deterministic seeds and generate/review a migration; do not suppress the warning. |
-| Debug build unexpectedly installs npm dependencies | Use Release for backend-only work, or initialize and configure the frontend. |
-| API works but browser routes fail | Initialize/build the frontend or run its development server separately. |
+| API works but browser routes fail | Build the frontend and check the separate server's SPA fallback and proxy configuration. |
 | Password-reset email fails | Check SendGrid credentials, the configured sender, and `SITE_BASE`. |
 | Uploads or logging fail | Check the process working directory and write permissions. |
 
