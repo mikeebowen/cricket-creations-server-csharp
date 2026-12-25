@@ -7,6 +7,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CricketCreations.Interfaces
 {
+    /// <summary>
+    /// Represent the ILoggerService interface.
+    /// </summary>
     public interface ILoggerService
     {
         /// <summary>

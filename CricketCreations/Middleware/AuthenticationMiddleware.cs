@@ -7,6 +7,9 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace CricketCreations.Middleware
 {
+    /// <summary>
+    /// Represent the AuthenticationMiddleware class.
+    /// </summary>
     public static class AuthenticationMiddleware
     {
         /// <summary>

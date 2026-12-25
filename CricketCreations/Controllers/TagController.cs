@@ -15,6 +15,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CricketCreations.Controllers
 {
+    /// <summary>
+    /// Represent the TagController class.
+    /// </summary>
     [Route("api/[controller]")]
     [ApiController]
     public class TagController : ControllerBase
@@ -24,6 +27,9 @@ namespace CricketCreations.Controllers
         private readonly ILoggerService _loggerService;
         private readonly IBlogPostService _blogPostService;
 
+        /// <summary>
+        /// Initialize a new instance of the TagController class.
+        /// </summary>
         public TagController(ITagService tagService, IUserService userService, ILoggerService loggerService, IBlogPostService blogPostService)
         {
             _tagService = tagService;
@@ -241,14 +247,26 @@ namespace CricketCreations.Controllers
             }
         }
 
+        /// <summary>
+        /// Represent the TagData class.
+        /// </summary>
         public class TagData : IValidatableObject
         {
+            /// <summary>
+            /// Gets or sets Name.
+            /// </summary>
             [Required]
             public string Name { get; set; }
 
+            /// <summary>
+            /// Gets or sets UserId.
+            /// </summary>
             [Required]
             public int UserId { get; set; }
 
+            /// <summary>
+            /// Gets or sets BlogPostId.
+            /// </summary>
             [Required]
             public int BlogPostId { get; set; }
 

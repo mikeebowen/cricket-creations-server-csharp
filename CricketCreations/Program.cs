@@ -3,6 +3,9 @@ using Microsoft.Extensions.Hosting;
 
 namespace CricketCreations
 {
+    /// <summary>
+    /// Represent the Program class.
+    /// </summary>
     public class Program
     {
         /// <summary>

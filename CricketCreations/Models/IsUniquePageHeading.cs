@@ -3,8 +3,14 @@ using CricketCreationsRepository.Interfaces;
 
 namespace CricketCreations.Models
 {
+    /// <summary>
+    /// Represent the IsUniquePageHeading class.
+    /// </summary>
     public class IsUniquePageHeading : ValidationAttribute
     {
+        /// <summary>
+        /// Perform the IsValid operation.
+        /// </summary>
         protected override ValidationResult IsValid(object value, ValidationContext validationContext)
         {
             IPageRepository pageRepository = (IPageRepository)validationContext.GetService(typeof(IPageRepository));

@@ -4,6 +4,9 @@ using CricketCreations.Models;
 
 namespace CricketCreations.Interfaces
 {
+    /// <summary>
+    /// Represent the IUserService interface.
+    /// </summary>
     public interface IUserService
     {
         /// <summary>

@@ -4,6 +4,9 @@ using Microsoft.AspNetCore.Http;
 
 namespace CricketCreations.Interfaces
 {
+    /// <summary>
+    /// Represent the IImageService interface.
+    /// </summary>
     public interface IImageService
     {
         /// <summary>

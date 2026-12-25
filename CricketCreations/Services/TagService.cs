@@ -10,11 +10,17 @@ using CricketCreationsRepository.Models;
 
 namespace CricketCreations.Services
 {
+    /// <summary>
+    /// Represent the TagService class.
+    /// </summary>
     public class TagService : ITagService
     {
         private readonly ITagRepository _tagRepository;
         private readonly IMapper _mapper;
 
+        /// <summary>
+        /// Initialize a new instance of the TagService class.
+        /// </summary>
         public TagService(ITagRepository tagRepository, IMapper mapper)
         {
             _tagRepository = tagRepository;

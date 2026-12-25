@@ -4,6 +4,9 @@ using System.Threading.Tasks;
 
 namespace CricketCreations.Services
 {
+    /// <summary>
+    /// Represent the PasswordResetQueue class.
+    /// </summary>
     public class PasswordResetQueue
     {
         private readonly Channel<string> _queue = Channel.CreateBounded<string>(new BoundedChannelOptions(256)

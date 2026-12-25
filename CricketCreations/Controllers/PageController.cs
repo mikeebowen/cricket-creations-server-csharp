@@ -14,6 +14,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CricketCreations.Controllers
 {
+    /// <summary>
+    /// Represent the PageController class.
+    /// </summary>
     [Route("api/[controller]")]
     [ApiController]
     public class PageController : ControllerBase
@@ -22,6 +25,9 @@ namespace CricketCreations.Controllers
         private readonly IUserService _userService;
         private readonly ILoggerService _loggerService;
 
+        /// <summary>
+        /// Initialize a new instance of the PageController class.
+        /// </summary>
         public PageController(IPageService pageService, IUserService userService, ILoggerService loggerService)
         {
             _pageService = pageService;

@@ -15,6 +15,9 @@ using Microsoft.EntityFrameworkCore;
 // For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 namespace CricketCreations.Controllers
 {
+    /// <summary>
+    /// Represent the UserController class.
+    /// </summary>
     [Route("api/[controller]")]
     [ApiController]
     public class UserController : ControllerBase
@@ -23,6 +26,9 @@ namespace CricketCreations.Controllers
         private readonly ILoggerService _loggerService;
         private readonly PasswordResetQueue _passwordResetQueue;
 
+        /// <summary>
+        /// Initialize a new instance of the UserController class.
+        /// </summary>
         public UserController(IUserService userService, ILoggerService loggerService, PasswordResetQueue passwordResetQueue)
         {
             _userService = userService;

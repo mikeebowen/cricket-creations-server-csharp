@@ -9,11 +9,17 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace CricketCreations.Services
 {
+    /// <summary>
+    /// Represent the JwtService class.
+    /// </summary>
     public class JwtService : IJwtService
     {
         private readonly string _secret;
         private readonly string _expDate;
 
+        /// <summary>
+        /// Initialize a new instance of the JwtService class.
+        /// </summary>
         public JwtService()
         {
             _secret = Environment.GetEnvironmentVariable("JWT_SECRET");

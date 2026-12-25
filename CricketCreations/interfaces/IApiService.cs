@@ -3,6 +3,9 @@ using System.Threading.Tasks;
 
 namespace CricketCreations.Interfaces
 {
+    /// <summary>
+    /// Represent the IApiService interface.
+    /// </summary>
     public interface IApiService<T>
     {
         /// <summary>

@@ -14,6 +14,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CricketCreations.Controllers
 {
+    /// <summary>
+    /// Represent the BlogPostController class.
+    /// </summary>
     [Route("api/[controller]")]
     [ApiController]
     public class BlogPostController : ControllerBase
@@ -22,6 +25,9 @@ namespace CricketCreations.Controllers
         private readonly IUserService _userService;
         private readonly ILoggerService _loggerService;
 
+        /// <summary>
+        /// Initialize a new instance of the BlogPostController class.
+        /// </summary>
         public BlogPostController(IBlogPostService blogPostService, IUserService userService, ILoggerService loggerService)
         {
             _blogPostService = blogPostService;

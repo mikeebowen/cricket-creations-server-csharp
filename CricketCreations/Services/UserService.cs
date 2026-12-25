@@ -12,12 +12,24 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace CricketCreations.Services
 {
+    /// <summary>
+    /// Represent the Role enum.
+    /// </summary>
     public enum Role
     {
+        /// <summary>
+        /// Represent the Administrator value.
+        /// </summary>
         Administrator,
+        /// <summary>
+        /// Represent the User value.
+        /// </summary>
         User,
     }
 
+    /// <summary>
+    /// Represent the UserService class.
+    /// </summary>
     public class UserService : IUserService
     {
         private static readonly MapperConfiguration _config = new MapperConfiguration(
@@ -37,6 +49,9 @@ namespace CricketCreations.Services
         private readonly IUserRepository _userRepository;
         private readonly IJwtService _jwtService;
 
+        /// <summary>
+        /// Initialize a new instance of the UserService class.
+        /// </summary>
         public UserService(IUserRepository userRepository, IJwtService jwtService)
         {
             _userRepository = userRepository;

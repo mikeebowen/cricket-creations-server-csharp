@@ -5,8 +5,14 @@ using CricketCreationsRepository.Models;
 
 namespace CricketCreations.Profiles
 {
+    /// <summary>
+    /// Represent the TagProfile class.
+    /// </summary>
     public class TagProfile : Profile
     {
+        /// <summary>
+        /// Initialize a new instance of the TagProfile class.
+        /// </summary>
         public TagProfile(/*IBlogPostService blogPostService*/)
         {
             // _blogPostService = blogPostService;

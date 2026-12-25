@@ -7,6 +7,9 @@ using Microsoft.AspNetCore.Http;
 
 namespace CricketCreations.Services
 {
+    /// <summary>
+    /// Represent the ImageService class.
+    /// </summary>
     public class ImageService : IImageService
     {
         /// <inheritdoc />

@@ -9,11 +9,17 @@ using CricketCreationsRepository.Models;
 
 namespace CricketCreations.Services
 {
+    /// <summary>
+    /// Represent the BlogPostService class.
+    /// </summary>
     public class BlogPostService : IBlogPostService
     {
         private readonly IBlogPostRepository _blogPostRepository;
         private readonly IMapper _mapper;
 
+        /// <summary>
+        /// Initialize a new instance of the BlogPostService class.
+        /// </summary>
         public BlogPostService(IBlogPostRepository blogPostRepository, IMapper mapper)
         {
             _blogPostRepository = blogPostRepository;

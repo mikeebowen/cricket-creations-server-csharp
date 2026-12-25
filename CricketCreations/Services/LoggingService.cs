@@ -7,10 +7,16 @@ using RockLib.Logging;
 
 namespace CricketCreations.Services
 {
+    /// <summary>
+    /// Represent the LoggingService class.
+    /// </summary>
     public class LoggingService : ILoggerService
     {
         private readonly ILogger _logger;
 
+        /// <summary>
+        /// Initialize a new instance of the LoggingService class.
+        /// </summary>
         public LoggingService(ILogger logger)
         {
             _logger = logger;

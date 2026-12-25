@@ -7,6 +7,8 @@
 		<Platforms>AnyCPU;x64</Platforms>
 		<EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
 		<AnalysisLevel>latest</AnalysisLevel>
+		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+		<WarningsAsErrors>1591</WarningsAsErrors>
 	</PropertyGroup>
 
 	<PropertyGroup>

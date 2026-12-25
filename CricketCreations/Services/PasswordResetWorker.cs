@@ -7,12 +7,18 @@ using Microsoft.Extensions.Hosting;
 
 namespace CricketCreations.Services
 {
+    /// <summary>
+    /// Represent the PasswordResetWorker class.
+    /// </summary>
     public class PasswordResetWorker : BackgroundService
     {
         private readonly PasswordResetQueue _queue;
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILoggerService _logger;
 
+        /// <summary>
+        /// Initialize a new instance of the PasswordResetWorker class.
+        /// </summary>
         public PasswordResetWorker(PasswordResetQueue queue, IServiceScopeFactory scopeFactory, ILoggerService logger)
         {
             _queue = queue;
@@ -20,6 +26,9 @@ namespace CricketCreations.Services
             _logger = logger;
         }
 
+        /// <summary>
+        /// Perform the ExecuteAsync operation.
+        /// </summary>
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             while (!stoppingToken.IsCancellationRequested)

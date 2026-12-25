@@ -2,6 +2,9 @@
 
 namespace CricketCreations.Interfaces
 {
+    /// <summary>
+    /// Represent the IJwtService interface.
+    /// </summary>
     public interface IJwtService
     {
         /// <summary>

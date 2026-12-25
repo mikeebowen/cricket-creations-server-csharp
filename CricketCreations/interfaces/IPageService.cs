@@ -4,6 +4,9 @@ using CricketCreations.Models;
 
 namespace CricketCreations.Interfaces
 {
+    /// <summary>
+    /// Represent the IPageService interface.
+    /// </summary>
     public interface IPageService : IApiService<Page>
     {
         /// <summary>

@@ -5,12 +5,18 @@ using Newtonsoft.Json.Serialization;
 
 namespace CricketCreations.Models
 {
+    /// <summary>
+    /// Represent the ResponseBody class.
+    /// </summary>
     public class ResponseBody<T>
     {
         private readonly T _t;
         private readonly string _type;
         private readonly int? _count;
 
+        /// <summary>
+        /// Perform the ResponseBody operation.
+        /// </summary>
         public ResponseBody(T typ, string s, int? cnt)
         {
             _t = typ;
@@ -18,6 +24,9 @@ namespace CricketCreations.Models
             _count = cnt;
         }
 
+        /// <summary>
+        /// Represent the Id value.
+        /// </summary>
         public string Id
         {
             get
@@ -29,6 +38,9 @@ namespace CricketCreations.Models
             }
         }
 
+        /// <summary>
+        /// Represent the Type value.
+        /// </summary>
         public string Type
         {
             get
@@ -37,6 +49,9 @@ namespace CricketCreations.Models
             }
         }
 
+        /// <summary>
+        /// Represent the Meta value.
+        /// </summary>
         public object Meta
         {
             get
@@ -48,6 +63,9 @@ namespace CricketCreations.Models
             }
         }
 
+        /// <summary>
+        /// Represent the Data value.
+        /// </summary>
         public T Data
         {
             get
@@ -56,6 +74,9 @@ namespace CricketCreations.Models
             }
         }
 
+        /// <summary>
+        /// Gets or sets Errors.
+        /// </summary>
         public T Errors { get; set; }
 
         /// <summary>

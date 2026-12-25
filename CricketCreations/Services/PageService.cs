@@ -11,6 +11,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace CricketCreations.Services
 {
+    /// <summary>
+    /// Represent the PageService class.
+    /// </summary>
     public class PageService : IPageService
     {
         private static readonly MapperConfiguration _config = new MapperConfiguration(c => c.CreateMap<Page, PageDTO>().ReverseMap(), NullLoggerFactory.Instance);
@@ -18,6 +21,9 @@ namespace CricketCreations.Services
 
         private readonly IPageRepository _pageRepository;
 
+        /// <summary>
+        /// Initialize a new instance of the PageService class.
+        /// </summary>
         public PageService(IPageRepository pageRepository)
         {
             _pageRepository = pageRepository;

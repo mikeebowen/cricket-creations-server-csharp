@@ -18,13 +18,22 @@ using RockLib.Logging.DependencyInjection;
 
 namespace CricketCreations
 {
+    /// <summary>
+    /// Represent the Startup class.
+    /// </summary>
     public class Startup
     {
+        /// <summary>
+        /// Initialize a new instance of the Startup class.
+        /// </summary>
         public Startup(IConfiguration configuration)
         {
             Configuration = configuration;
         }
 
+        /// <summary>
+        /// Gets or sets Configuration.
+        /// </summary>
         public IConfiguration Configuration { get; }
 
         // This method gets called by the runtime. Use this method to add services to the container.

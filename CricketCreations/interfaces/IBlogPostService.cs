@@ -4,6 +4,9 @@ using CricketCreations.Models;
 
 namespace CricketCreations.Interfaces
 {
+    /// <summary>
+    /// Represent the IBlogPostService interface.
+    /// </summary>
     public interface IBlogPostService : IApiService<BlogPost>
     {
         /// <summary>

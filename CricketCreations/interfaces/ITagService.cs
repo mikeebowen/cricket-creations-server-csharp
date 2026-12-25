@@ -3,6 +3,9 @@ using CricketCreations.Models;
 
 namespace CricketCreations.Interfaces
 {
+    /// <summary>
+    /// Represent the ITagService interface.
+    /// </summary>
     public interface ITagService : IApiService<Tag>
     {
         /// <summary>

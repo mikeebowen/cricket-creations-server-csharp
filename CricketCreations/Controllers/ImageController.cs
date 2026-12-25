@@ -10,12 +10,18 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CricketCreations.Controllers
 {
+    /// <summary>
+    /// Represent the ImageController class.
+    /// </summary>
     [Route("api/[controller]")]
     [ApiController]
     public class ImageController : ControllerBase
     {
         private readonly IImageService _imageService;
 
+        /// <summary>
+        /// Initialize a new instance of the ImageController class.
+        /// </summary>
         public ImageController(IImageService imageService)
         {
             _imageService = imageService;

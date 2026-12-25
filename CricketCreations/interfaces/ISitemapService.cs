@@ -6,6 +6,9 @@ using CricketCreations.Models;
 
 namespace CricketCreations.interfaces
 {
+    /// <summary>
+    /// Represent the ISitemapService interface.
+    /// </summary>
     public interface ISitemapService
     {
         /// <summary>
