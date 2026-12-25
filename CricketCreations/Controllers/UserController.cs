@@ -5,6 +5,7 @@ using System.Security.Claims;
 using System.Threading.Tasks;
 using CricketCreations.Interfaces;
 using CricketCreations.Models;
+using CricketCreations.Services;
 using CricketCreationsRepository.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -20,11 +21,13 @@ namespace CricketCreations.Controllers
     {
         private readonly IUserService _userService;
         private readonly ILoggerService _loggerService;
+        private readonly PasswordResetQueue _passwordResetQueue;
 
-        public UserController(IUserService userService, ILoggerService loggerService)
+        public UserController(IUserService userService, ILoggerService loggerService, PasswordResetQueue passwordResetQueue)
         {
             _userService = userService;
             _loggerService = loggerService;
+            _passwordResetQueue = passwordResetQueue;
         }
 
         // GET: api/<UserController>
@@ -198,17 +201,21 @@ namespace CricketCreations.Controllers
         }
 
         [HttpPost("set-reset-code")]
-        public async Task<IActionResult> SetResetCode([FromBody] PasswordReset emailAddress)
+        public IActionResult SetResetCode([FromBody] PasswordReset emailAddress)
         {
             try
             {
-                await _userService.SetResetPasswordCode(emailAddress.EmailAddress);
-                return Ok();
+                if (!_passwordResetQueue.TryEnqueue(emailAddress?.EmailAddress))
+                {
+                    throw new InvalidOperationException("Password reset queue is full.");
+                }
             }
             catch (Exception ex)
             {
-                return _loggerService.Error(ex);
+                _loggerService.Error(ex);
             }
+
+            return Ok();
         }
 
         [HttpPost("validate-reset-code/{id}")]

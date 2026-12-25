@@ -63,6 +63,8 @@ namespace CricketCreations
             services.AddScoped<IPageService, PageService>();
             services.AddScoped<IImageService, ImageService>();
             services.AddScoped<ISitemapService, SitemapService>();
+            services.AddSingleton<PasswordResetQueue>();
+            services.AddHostedService<PasswordResetWorker>();
 
             string dir = Path.Join(Directory.GetCurrentDirectory(), "logs");
             Directory.CreateDirectory(dir);

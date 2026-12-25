@@ -135,6 +135,7 @@ namespace CricketCreations.Tests
             repository.Setup(repo => repo.Delete(7)).ReturnsAsync(exists);
             repository.Setup(repo => repo.GetCount()).ReturnsAsync(8);
             repository.Setup(repo => repo.GetCount(42)).ReturnsAsync(2);
+            repository.Setup(repo => repo.GetPublishedCount(42)).ReturnsAsync(1);
             BlogPostService service = new BlogPostService(repository.Object, _mapper);
 
             BlogPost result = await service.Read(7);
@@ -143,6 +144,7 @@ namespace CricketCreations.Tests
             Assert.Equal(exists, await service.Delete(7));
             Assert.Equal(8, await service.GetCount());
             Assert.Equal(2, await service.GetCount(42));
+            Assert.Equal(1, await service.GetPublishedCount(42));
             repository.VerifyAll();
         }
 
