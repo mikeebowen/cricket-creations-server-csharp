@@ -8,6 +8,10 @@ namespace CricketCreations.interfaces
 {
     public interface ISitemapService
     {
+        /// <summary>
+        /// Gets the URLs used to build the sitemap.
+        /// </summary>
+        /// <returns>The sitemap URLs.</returns>
         public abstract List<SitemapUrl> GetSiteMap();
     }
 }

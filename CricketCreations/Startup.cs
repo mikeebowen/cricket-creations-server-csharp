@@ -28,6 +28,11 @@ namespace CricketCreations
         public IConfiguration Configuration { get; }
 
         // This method gets called by the runtime. Use this method to add services to the container.
+
+        /// <summary>
+        /// Registers application services and dependencies.
+        /// </summary>
+        /// <param name="services">The service collection to configure.</param>
         public void ConfigureServices(IServiceCollection services)
         {
             // string dbConnectionString = Environment.GetEnvironmentVariable("DB_CONNECTION_STRING");
@@ -84,6 +89,13 @@ namespace CricketCreations
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
+
+        /// <summary>
+        /// Configures the HTTP request pipeline.
+        /// </summary>
+        /// <param name="app">The application builder.</param>
+        /// <param name="env">The hosting environment.</param>
+        /// <param name="cricketCreationsContext">The database context used during startup.</param>
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env, CricketCreationsContext cricketCreationsContext)
         {
             cricketCreationsContext.Database.Migrate();

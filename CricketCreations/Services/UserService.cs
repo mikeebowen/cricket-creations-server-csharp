@@ -43,12 +43,14 @@ namespace CricketCreations.Services
             _jwtService = jwtService;
         }
 
+        /// <inheritdoc />
         public async Task<User> GetUser(int id)
         {
             UserDTO userDTO = await _userRepository.GetUser(id);
             return _convertToUser(userDTO);
         }
 
+        /// <inheritdoc />
         public async Task<User> CheckPassword(string userName, string password)
         {
             UserDTO userDTO = await _userRepository.CheckPassword(userName, password);
@@ -60,6 +62,7 @@ namespace CricketCreations.Services
             return await _setTokens(userDTO);
         }
 
+        /// <inheritdoc />
         public async Task<AuthenticationResponse> CheckRefreshToken(int id, string refreshToken)
         {
             UserDTO userDTO = await _userRepository.CheckRefreshToken(id, refreshToken);
@@ -72,6 +75,7 @@ namespace CricketCreations.Services
             return await _generateTokens(userDTO);
         }
 
+        /// <inheritdoc />
         public async Task<User> Create(NewUser newUser)
         {
             UserDTO userDTO = _convertToUserDTO(newUser);
@@ -90,11 +94,13 @@ namespace CricketCreations.Services
             return user;
         }
 
+        /// <inheritdoc />
         public async Task<bool> IsValidId(int id)
         {
             return await _userRepository.IsValidId(id);
         }
 
+        /// <inheritdoc />
         public async Task<User> Update(NewUser user, int id)
         {
             UserDTO updatedUserDTO = _convertToUserDTO(user);
@@ -105,16 +111,19 @@ namespace CricketCreations.Services
             return _convertToUser(userDTO);
         }
 
+        /// <inheritdoc />
         public async Task<bool> UpdatePassword(int userId, string password)
         {
             return await _userRepository.UpdatePassword(userId, password);
         }
 
+        /// <inheritdoc />
         public async Task<bool> Logout(int id)
         {
             return await _userRepository.Logout(id);
         }
 
+        /// <inheritdoc />
         public (bool IdBool, int IdInt) GetId(ClaimsPrincipal user)
         {
             List<Claim> claims = user.Claims.ToList();
@@ -124,11 +133,13 @@ namespace CricketCreations.Services
             return (isInt, id);
         }
 
+        /// <inheritdoc />
         public async Task<bool> SetResetPasswordCode(string emailAddress)
         {
             return await _userRepository.SetResetPasswordCode(emailAddress);
         }
 
+        /// <inheritdoc />
         public async Task<User> ValidateResetCode(int id, string resetCode)
         {
             if (resetCode == null)

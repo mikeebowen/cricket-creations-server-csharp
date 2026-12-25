@@ -29,6 +29,13 @@ namespace CricketCreations.Controllers
             _loggerService = loggerService;
         }
 
+        /// <summary>
+        /// Retrieves a page of published blog posts, optionally filtered by author.
+        /// </summary>
+        /// <param name="page">The one-based page number.</param>
+        /// <param name="count">The maximum number of blog posts to return.</param>
+        /// <param name="userId">An optional user identifier to filter by.</param>
+        /// <returns>An HTTP response containing the requested blog posts and total count.</returns>
         [HttpGet]
         public async Task<IActionResult> Get([FromQuery(Name = "page")] string page, [FromQuery(Name = "count")] string count, [FromQuery(Name = "userId")] string userId)
         {
@@ -89,7 +96,11 @@ namespace CricketCreations.Controllers
             }
         }
 
-        // GET api/<BlogPostController>/5
+        /// <summary>
+        /// Retrieves a published blog post by identifier.
+        /// </summary>
+        /// <param name="id">The identifier of the blog post.</param>
+        /// <returns>An HTTP response containing the blog post or a not-found result.</returns>
         [HttpGet("{id}")]
         public async Task<IActionResult> Get(int id)
         {
@@ -111,7 +122,11 @@ namespace CricketCreations.Controllers
             }
         }
 
-        // POST api/<BlogPostController>
+        /// <summary>
+        /// Creates a blog post for the authenticated user.
+        /// </summary>
+        /// <param name="blogPost">The blog post data to create.</param>
+        /// <returns>An HTTP response containing the created blog post.</returns>
         [Authorize]
         [HttpPost]
         public async Task<IActionResult> Post([FromBody] BlogPost blogPost)
@@ -138,7 +153,11 @@ namespace CricketCreations.Controllers
             }
         }
 
-        // PATCH api/<BlogPostController>/5
+        /// <summary>
+        /// Updates a blog post owned by the authenticated user.
+        /// </summary>
+        /// <param name="blogPost">The blog post data to update.</param>
+        /// <returns>An HTTP response containing the updated blog post.</returns>
         [Authorize]
         [HttpPatch]
         public async Task<IActionResult> Patch([FromBody] BlogPost blogPost)
@@ -171,7 +190,11 @@ namespace CricketCreations.Controllers
             }
         }
 
-        // DELETE api/<BlogPostController>/5
+        /// <summary>
+        /// Deletes a blog post by identifier.
+        /// </summary>
+        /// <param name="id">The identifier of the blog post.</param>
+        /// <returns>An HTTP response indicating whether the blog post was deleted.</returns>
         [Authorize]
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)

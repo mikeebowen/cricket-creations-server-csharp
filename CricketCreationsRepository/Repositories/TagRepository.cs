@@ -39,6 +39,7 @@ namespace CricketCreationsRepository.Repositories
             _context = context;
         }
 
+        /// <inheritdoc />
         public async Task<List<TagDTO>> Read()
         {
             List<Tag> tags = await _context.Tag.Where(t => t.Deleted == false).ToListAsync();
@@ -47,6 +48,7 @@ namespace CricketCreationsRepository.Repositories
             return tagDTOs;
         }
 
+        /// <inheritdoc />
         public async Task<TagDTO> Read(int tagId)
         {
             Tag tag = await _context.Tag.Where(tag => tag.Id == tagId).Include(t => t.BlogPosts).AsNoTracking().FirstAsync();
@@ -59,12 +61,14 @@ namespace CricketCreationsRepository.Repositories
             return _convertToTagDTO(tag);
         }
 
+        /// <inheritdoc />
         public async Task<List<TagDTO>> Read(int page, int count)
         {
             List<Tag> tags = await _context.Tag.Skip((page - 1) * count).Take(count).ToListAsync();
             return tags.Select(b => _convertToTagDTO(b)).ToList();
         }
 
+        /// <inheritdoc />
         public async Task<TagDTO> Create(TagDTO tagDTO, int blogPostId, int userId)
         {
             User user = await _context.User.FindAsync(userId);
@@ -98,17 +102,20 @@ namespace CricketCreationsRepository.Repositories
             return _convertToTagDTO(newTag);
         }
 
+        /// <inheritdoc />
         public async Task<int> GetCount()
         {
             return await _context.Tag.Where(t => t.Deleted == false).CountAsync();
         }
 
+        /// <inheritdoc />
         public async Task<int> GetCount(int id)
         {
             User user = await _context.User.FindAsync(id);
             return user.Tags.Where(t => t.Deleted == false).Count();
         }
 
+        /// <inheritdoc />
         public async Task<int> GetCountOfBlogPosts(string tagName)
         {
             List<Tag> tags = await _context.Tag.Where(t => t.Name == tagName).Include(x => x.BlogPosts).ToListAsync();
@@ -125,11 +132,17 @@ namespace CricketCreationsRepository.Repositories
             return total;
         }
 
+        /// <summary>
+        /// Gets the number of tags with the specified name.
+        /// </summary>
+        /// <param name="tagName">The tag name to count.</param>
+        /// <returns>The number of tags with the specified name.</returns>
         public async Task<int> GetCount(string tagName)
         {
             return await _context.Tag.Where(t => t.Name == tagName).CountAsync();
         }
 
+        /// <inheritdoc />
         public async Task<List<TagDTO>> Read(int page, int count, int id)
         {
             User user = await _context.User.FindAsync(id);
@@ -137,6 +150,13 @@ namespace CricketCreationsRepository.Repositories
             return tags.Select(b => _convertToTagDTO(b)).ToList();
         }
 
+        /// <summary>
+        /// Retrieves a page of blog posts associated with a tag name.
+        /// </summary>
+        /// <param name="page">The one-based page number.</param>
+        /// <param name="count">The maximum number of blog posts to return.</param>
+        /// <param name="tagName">The name of the tag.</param>
+        /// <returns>The requested page of associated blog posts.</returns>
         public async Task<List<BlogPostDTO>> Read(int page, int count, string tagName)
         {
             List<Tag> tags = await _context.Tag.Where(t => t.Name == tagName).ToListAsync();
@@ -153,6 +173,7 @@ namespace CricketCreationsRepository.Repositories
             return blogPosts.Skip((page - 1) * count).Take(count).Select(x => _convertToBlogPostDTO(x)).ToList();
         }
 
+        /// <inheritdoc />
         public async Task<TagDTO> Update(TagDTO tagDTO, int userId)
         {
             User user = await _context.User.FindAsync(userId);
@@ -200,6 +221,7 @@ namespace CricketCreationsRepository.Repositories
             return null;
         }
 
+        /// <inheritdoc />
         public async Task<bool> Delete(int id)
         {
             Tag tag = await _context.Tag.FindAsync(id);

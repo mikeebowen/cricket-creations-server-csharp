@@ -30,6 +30,7 @@ namespace CricketCreationsDatabase
 
         public DbSet<Page> Page { get; set; }
 
+        /// <inheritdoc />
         public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default(CancellationToken))
         {
             var editedEntities = ChangeTracker.Entries().Where(entry => entry.State == EntityState.Modified).ToList();
@@ -105,6 +106,10 @@ namespace CricketCreationsDatabase
 public static class ModelBuilderExtensions
 #pragma warning restore SA1402 // File may only contain a single type
 {
+    /// <summary>
+    /// Adds the initial data required by the application model.
+    /// </summary>
+    /// <param name="modelBuilder">The model builder to add seed data to.</param>
     public static void Seed(this ModelBuilder modelBuilder)
     {
         // Match the existing migration snapshot so model creation never changes seed data.

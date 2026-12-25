@@ -22,6 +22,7 @@ namespace CricketCreations.Services
             _mapper = mapper;
         }
 
+        /// <inheritdoc />
         public List<SitemapUrl> GetSiteMap()
         {
             return _sitemapRepository.GetSitemapUrls().Select(s =>

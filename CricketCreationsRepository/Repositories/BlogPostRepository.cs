@@ -43,12 +43,14 @@ namespace CricketCreationsRepository.Repositories
             _context = context;
         }
 
+        /// <inheritdoc />
         public async Task<List<BlogPostDTO>> Read()
         {
             List<BlogPost> blogPosts = await _context.BlogPost.Where(x => !x.Deleted && x.Published).Include(b => b.Tags).Include(bb => bb.User).ToListAsync();
             return blogPosts.Select(b => _convertToBlogPostDTO(b)).ToList();
         }
 
+        /// <inheritdoc />
         public async Task<List<BlogPostDTO>> Read(int page, int count)
         {
             List<BlogPost> blogPosts = await _context.BlogPost
@@ -63,6 +65,7 @@ namespace CricketCreationsRepository.Repositories
             return blogPosts.Select(b => _convertToBlogPostDTO(b)).ToList();
         }
 
+        /// <inheritdoc />
         public async Task<List<BlogPostDTO>> Read(int page, int count, int id)
         {
             List<BlogPost> blogPosts = await _context.BlogPost
@@ -78,6 +81,7 @@ namespace CricketCreationsRepository.Repositories
             return blogPosts.Select(b => _convertToBlogPostDTO(b)).ToList();
         }
 
+        /// <inheritdoc />
         public async Task<List<BlogPostDTO>> AdminRead(int page, int count, int id)
         {
             List<BlogPost> blogPosts = await _context.BlogPost
@@ -93,6 +97,7 @@ namespace CricketCreationsRepository.Repositories
             return blogPosts.Select(b => _convertToBlogPostDTO(b)).ToList();
         }
 
+        /// <inheritdoc />
         public async Task<List<BlogPostDTO>> ReadByTagName(int page, int count, string tagName)
         {
             Tag tag = await _context.Tag.Where(t => t.Name.ToLower() == tagName.ToLower()).FirstOrDefaultAsync();
@@ -122,12 +127,14 @@ namespace CricketCreationsRepository.Repositories
             return blogPosts.Select(b => _convertToBlogPostDTO(b)).ToList();
         }
 
+        /// <inheritdoc />
         public async Task<BlogPostDTO> Read(int id)
         {
             BlogPost blogPost = await _context.BlogPost.Include(bp => bp.User).Where(b => b.Id == id && !b.Deleted && b.Published).FirstOrDefaultAsync();
             return _convertToBlogPostDTO(blogPost);
         }
 
+        /// <inheritdoc />
         public async Task<BlogPostDTO> Create(BlogPostDTO blogPostDTO, int userId)
         {
             BlogPost blogPost = _convertToBlogPost(blogPostDTO);
@@ -185,6 +192,7 @@ namespace CricketCreationsRepository.Repositories
             return _convertToBlogPostDTO(blog.Entity);
         }
 
+        /// <inheritdoc />
         public async Task<BlogPostDTO> Update(BlogPostDTO blogPostDto, int userId)
         {
             BlogPost blogPost = await _context.BlogPost.Where(bp => bp.Id == blogPostDto.Id).Include(b => b.Tags).FirstOrDefaultAsync();
@@ -248,6 +256,7 @@ namespace CricketCreationsRepository.Repositories
             return _convertToBlogPostDTO(blogPost);
         }
 
+        /// <inheritdoc />
         public async Task<bool> Delete(int id)
         {
             BlogPost blogPost = await _context.BlogPost.FindAsync(id);
@@ -261,16 +270,19 @@ namespace CricketCreationsRepository.Repositories
             return false;
         }
 
+        /// <inheritdoc />
         public async Task<int> GetCount()
         {
             return await _context.BlogPost.Where(b => b.Deleted == false && b.Published == true).CountAsync();
         }
 
+        /// <inheritdoc />
         public async Task<int> GetCount(int id)
         {
             return await _context.BlogPost.Where(b => b.Deleted == false && b.User.Id == id).CountAsync();
         }
 
+        /// <inheritdoc />
         public async Task<int> GetPublishedCount(int userId)
         {
             return await _context.BlogPost.Where(b => !b.Deleted && b.Published && b.User.Id == userId).CountAsync();

@@ -16,12 +16,14 @@ namespace CricketCreations.Services
             _logger = logger;
         }
 
+        /// <inheritdoc />
         public StatusCodeResult Error(Exception ex)
         {
             _logger.Error("Request failed.", ex);
             return new StatusCodeResult(StatusCodes.Status500InternalServerError);
         }
 
+        /// <inheritdoc />
         public ObjectResult Info(DbUpdateException ex)
         {
             _logger.Info("Failed to update database.", ex);

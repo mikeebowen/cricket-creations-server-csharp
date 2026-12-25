@@ -25,6 +25,7 @@ namespace CricketCreationsRepository.Repositories
             _context = context;
         }
 
+        /// <inheritdoc />
         public async Task<bool> Delete(int id)
         {
             Page page = await _context.Page.FindAsync(id);
@@ -38,16 +39,19 @@ namespace CricketCreationsRepository.Repositories
             return false;
         }
 
+        /// <inheritdoc />
         public async Task<int> GetCount()
         {
             return await _context.Page.Where(p => p.Deleted == false).CountAsync();
         }
 
+        /// <inheritdoc />
         public Task<int> GetCount(int id)
         {
             throw new NotImplementedException();
         }
 
+        /// <inheritdoc />
         public async Task<List<PageDTO>> Read()
         {
             List<Page> pages = await _context.Page.Where(p => p.Deleted == false && p.Published == true).ToListAsync();
@@ -55,30 +59,35 @@ namespace CricketCreationsRepository.Repositories
             return pageDTOs;
         }
 
+        /// <inheritdoc />
         public async Task<List<PageDTO>> Read(int page, int count)
         {
             List<Page> pages = await _context.Page.Where(p => p.Published == true && p.Deleted == false).Skip((page - 1) * count).Take(count).ToListAsync();
             return pages.Select(p => _convertToPageDTO(p)).ToList();
         }
 
+        /// <inheritdoc />
         public async Task<List<PageDTO>> Read(int page, int count, int id)
         {
             List<Page> pages = await _context.Page.Where(p => p.User.Id == id && p.Published && p.Deleted == false).Skip((page - 1) * count).Take(count).ToListAsync();
             return pages.Select(p => _convertToPageDTO(p)).ToList();
         }
 
+        /// <inheritdoc />
         public async Task<PageDTO> Read(int id)
         {
             Page page = await _context.Page.Where(p => p.Id == id && p.Published && p.Deleted == false).FirstOrDefaultAsync();
             return _convertToPageDTO(page);
         }
 
+        /// <inheritdoc />
         public async Task<List<PageDTO>> AdminRead(int id)
         {
             List<Page> pages = await _context.Page.Where(p => p.User.Id == id && p.Deleted == false).ToListAsync();
             return pages.Select(p => _convertToPageDTO(p)).ToList();
         }
 
+        /// <inheritdoc />
         public async Task<PageDTO> Update(PageDTO pageDTO, int userId)
         {
             User user = await _context.User.FindAsync(userId);
@@ -105,6 +114,7 @@ namespace CricketCreationsRepository.Repositories
             return null;
         }
 
+        /// <inheritdoc />
         public async Task<PageDTO> Create(PageDTO pageDTO, int userId)
         {
             Page page = _convertToPage(pageDTO);
@@ -129,6 +139,7 @@ namespace CricketCreationsRepository.Repositories
             }
         }
 
+        /// <inheritdoc />
         public bool IsUniquePageHeading(string pageHeading)
         {
             Page page = _context.Page.Where(p => p.Heading == pageHeading).FirstOrDefault();
@@ -141,6 +152,7 @@ namespace CricketCreationsRepository.Repositories
             return false;
         }
 
+        /// <inheritdoc />
         public bool IsUniquePageHeading(string pageHeading, int id)
         {
             Page page = _context.Page.Where(p => p.Heading == pageHeading).FirstOrDefault();

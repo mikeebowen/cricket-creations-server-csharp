@@ -29,7 +29,10 @@ namespace CricketCreations.Controllers
             _loggerService = loggerService;
         }
 
-        // GET: api/<PageController>
+        /// <summary>
+        /// Retrieves all published pages.
+        /// </summary>
+        /// <returns>An HTTP response containing the published pages.</returns>
         [HttpGet]
         public async Task<IActionResult> Get()
         {
@@ -44,7 +47,11 @@ namespace CricketCreations.Controllers
             }
         }
 
-        // GET api/<PageController>/5
+        /// <summary>
+        /// Retrieves a page by identifier.
+        /// </summary>
+        /// <param name="id">The identifier of the page.</param>
+        /// <returns>An HTTP response containing the page.</returns>
         [HttpGet("{id}")]
         public async Task<IActionResult> Get(int id)
         {
@@ -59,6 +66,10 @@ namespace CricketCreations.Controllers
             }
         }
 
+        /// <summary>
+        /// Retrieves pages, including unpublished pages, for the authenticated user.
+        /// </summary>
+        /// <returns>An HTTP response containing the user's pages.</returns>
         [Authorize]
         [HttpGet("include-unpublished")]
         public async Task<IActionResult> AdminGet()
@@ -81,7 +92,11 @@ namespace CricketCreations.Controllers
             }
         }
 
-        // POST api/<PageController>
+        /// <summary>
+        /// Creates a page for the authenticated user.
+        /// </summary>
+        /// <param name="page">The page data to create.</param>
+        /// <returns>An HTTP response containing the created page.</returns>
         [Authorize]
         [HttpPost]
         public async Task<IActionResult> Post([FromBody] Page page)
@@ -108,7 +123,11 @@ namespace CricketCreations.Controllers
             }
         }
 
-        // PUT api/<PageController>/5
+        /// <summary>
+        /// Updates a page owned by the authenticated user.
+        /// </summary>
+        /// <param name="page">The page data to update.</param>
+        /// <returns>An HTTP response containing the updated page.</returns>
         [Authorize]
         [HttpPatch]
         public async Task<IActionResult> Patch([FromBody] Page page)
@@ -141,7 +160,11 @@ namespace CricketCreations.Controllers
             }
         }
 
-        // DELETE api/<PageController>/5
+        /// <summary>
+        /// Deletes a page by identifier.
+        /// </summary>
+        /// <param name="id">The identifier of the page.</param>
+        /// <returns>An HTTP response indicating whether the page was deleted.</returns>
         [Authorize]
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)

@@ -21,7 +21,12 @@ namespace CricketCreations.Controllers
             _imageService = imageService;
         }
 
-        // POST api/<ImageController>
+        /// <summary>
+        /// Uploads an image and returns its stored details.
+        /// </summary>
+        /// <param name="file">The image file to upload.</param>
+        /// <param name="host">The host used to create the image URL.</param>
+        /// <returns>The stored image details.</returns>
         [Authorize]
         [HttpPost]
         public async Task<Dictionary<string, string>> UploadFile([FromForm] IFormFile file, [FromHeader] string host)

@@ -9,6 +9,7 @@ namespace CricketCreations.Services
 {
     public class ImageService : IImageService
     {
+        /// <inheritdoc />
         public async Task<Dictionary<string, string>> Save(IFormFile file, string host)
         {
             Guid guid = Guid.NewGuid();

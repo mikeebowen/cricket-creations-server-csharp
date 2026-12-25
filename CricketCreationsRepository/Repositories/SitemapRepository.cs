@@ -22,6 +22,7 @@ namespace CricketCreationsRepository.Repositories
             _context = context;
         }
 
+        /// <inheritdoc />
         public List<SitemapUrlDTO> GetSitemapUrls()
         {
             List<Page> pageDTOs = _context.Page.Where(p => p.Published == true && p.Deleted != true).ToList();

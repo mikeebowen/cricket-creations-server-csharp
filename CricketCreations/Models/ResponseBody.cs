@@ -58,6 +58,10 @@ namespace CricketCreations.Models
 
         public T Errors { get; set; }
 
+        /// <summary>
+        /// Serializes this response body as indented JSON.
+        /// </summary>
+        /// <returns>The serialized JSON response.</returns>
         public string GetJson()
         {
             return JsonConvert.SerializeObject(this, Formatting.Indented, new JsonSerializerSettings

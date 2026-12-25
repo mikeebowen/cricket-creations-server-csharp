@@ -23,6 +23,9 @@ namespace CricketCreations.Controllers
             _sitemapService = sitemapService;
         }
 
+        /// <summary>
+        /// Writes the site's sitemap as XML.
+        /// </summary>
         [Route("/sitemap.xml")]
         public void Index()
         {

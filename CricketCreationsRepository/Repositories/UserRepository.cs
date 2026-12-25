@@ -55,6 +55,12 @@ namespace CricketCreationsRepository.Repositories
             _now = now;
         }
 
+        /// <summary>
+        /// Hashes a password using the supplied salt.
+        /// </summary>
+        /// <param name="password">The password to hash.</param>
+        /// <param name="salt">The salt used when hashing the password.</param>
+        /// <returns>The password hash.</returns>
         public static string HashPassword(string password, byte[] salt)
         {
             return Convert.ToBase64String(KeyDerivation.Pbkdf2(
@@ -65,12 +71,14 @@ namespace CricketCreationsRepository.Repositories
             numBytesRequested: 256 / 8));
         }
 
+        /// <inheritdoc />
         public async Task<UserDTO> GetUser(int id)
         {
             User user = await _context.User.Where(u => u.Id == id).FirstOrDefaultAsync();
             return _convertToUserDTO(user);
         }
 
+        /// <inheritdoc />
         public async Task<bool> UpdatePassword(int userId, string password)
         {
             User user = await _context.FindAsync<User>(userId);
@@ -89,6 +97,7 @@ namespace CricketCreationsRepository.Repositories
             }
         }
 
+        /// <inheritdoc />
         public async Task<UserDTO> CheckPassword(string userName, string password)
         {
             User user = await _context.User.Where(u => u.Email == userName || u.UserName == userName).FirstOrDefaultAsync();
@@ -106,6 +115,7 @@ namespace CricketCreationsRepository.Repositories
             return null;
         }
 
+        /// <inheritdoc />
         public async Task<UserDTO> CheckRefreshToken(int id, string token)
         {
             User user = await _context.User.FindAsync(id);
@@ -127,6 +137,7 @@ namespace CricketCreationsRepository.Repositories
             }
         }
 
+        /// <inheritdoc />
         public async Task<UserDTO> Update(UserDTO userDTO)
         {
             User user = await _context.User.FindAsync(userDTO.Id);
@@ -158,6 +169,7 @@ namespace CricketCreationsRepository.Repositories
             return null;
         }
 
+        /// <inheritdoc />
         public async Task<bool> IsValidId(int id)
         {
             User user = await _context.User.FindAsync(id);
@@ -165,6 +177,7 @@ namespace CricketCreationsRepository.Repositories
             return user != null;
         }
 
+        /// <inheritdoc />
         public async Task<UserDTO> Create(UserDTO userDTO, string password)
         {
             User user = _convertToUser(userDTO);
@@ -180,6 +193,7 @@ namespace CricketCreationsRepository.Repositories
             return _convertToUserDTO(newUser);
         }
 
+        /// <inheritdoc />
         public async Task<bool> Logout(int id)
         {
             User user = await _context.User.FindAsync(id);
@@ -189,6 +203,7 @@ namespace CricketCreationsRepository.Repositories
             return true;
         }
 
+        /// <inheritdoc />
         public async Task<bool> SetResetPasswordCode(string toEmail)
         {
             if (toEmail == null || new EmailAddressAttribute().IsValid(toEmail) == false)
@@ -236,6 +251,7 @@ namespace CricketCreationsRepository.Repositories
             }
         }
 
+        /// <inheritdoc />
         public async Task<UserDTO> ValidateResetCode(int id, string resetCode)
         {
             using IDbContextTransaction transaction = await _context.Database.BeginTransactionAsync();

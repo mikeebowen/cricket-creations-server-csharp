@@ -9,6 +9,10 @@ namespace CricketCreationsRepository.Interfaces
 {
     public interface ISitemapRepository
     {
+        /// <summary>
+        /// Retrieves the URLs used to build the sitemap.
+        /// </summary>
+        /// <returns>The sitemap URLs.</returns>
         public abstract List<SitemapUrlDTO> GetSitemapUrls();
     }
 }

@@ -20,6 +20,7 @@ namespace CricketCreations.Services
             _expDate = Environment.GetEnvironmentVariable("TOKEN_EXPIRATION_IN_MINUTES");
         }
 
+        /// <inheritdoc />
         public string GenerateSecurityToken(UserDTO userDTO)
         {
             JwtSecurityTokenHandler tokenHandler = new JwtSecurityTokenHandler();
@@ -47,6 +48,7 @@ namespace CricketCreations.Services
             return tokenHandler.WriteToken(token);
         }
 
+        /// <inheritdoc />
         public string GenerateRefreshToken()
         {
             byte[] randomNumber = new byte[255];

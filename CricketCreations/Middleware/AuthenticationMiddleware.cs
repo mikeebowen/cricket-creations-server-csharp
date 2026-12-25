@@ -9,6 +9,12 @@ namespace CricketCreations.Middleware
 {
     public static class AuthenticationMiddleware
     {
+        /// <summary>
+        /// Configures JWT bearer authentication for the application.
+        /// </summary>
+        /// <param name="services">The service collection to add authentication to.</param>
+        /// <param name="config">The application configuration.</param>
+        /// <returns>The service collection.</returns>
         public static IServiceCollection AddTokenAuthentication(this IServiceCollection services, IConfiguration config)
         {
             string secret = Environment.GetEnvironmentVariable("JWT_SECRET");
