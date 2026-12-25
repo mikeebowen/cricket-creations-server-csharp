@@ -243,7 +243,8 @@ namespace CricketCreationsRepository.Repositories
                 SendGridMessage msg = MailHelper.CreateSingleEmail(from, to, subject, plainTextContent, htmlContent);
                 Response response = await client.SendEmailAsync(msg).ConfigureAwait(false);
 
-                return response.IsSuccessStatusCode;
+                EnsurePasswordResetDeliverySucceeded(response);
+                return true;
             }
             else
             {
@@ -300,6 +301,23 @@ namespace CricketCreationsRepository.Repositories
             user.ResetCodeAttemptWindowStartUtc ??= nowUtc;
             user.ResetCodeFailedAttempts++;
             return null;
+        }
+
+        /// <summary>
+        /// Throws when SendGrid rejects a password reset delivery.
+        /// </summary>
+        /// <param name="response">The response returned by SendGrid.</param>
+        internal static void EnsurePasswordResetDeliverySucceeded(Response response)
+        {
+            if (response == null)
+            {
+                throw new PasswordResetDeliveryException(HttpStatusCode.InternalServerError);
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                throw new PasswordResetDeliveryException(response.StatusCode);
+            }
         }
 
         private static User _convertToUser(UserDTO userDTO)

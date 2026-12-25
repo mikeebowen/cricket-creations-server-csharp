@@ -1,7 +1,10 @@
 using System;
+using System.Net;
+using System.Net.Http;
 using CricketCreationsDatabase.Models;
 using CricketCreationsRepository.Models;
 using CricketCreationsRepository.Repositories;
+using SendGrid;
 using Xunit;
 
 namespace CricketCreations.Tests
@@ -9,6 +12,27 @@ namespace CricketCreations.Tests
     public class UserRepositoryTests
     {
         private readonly DateTime _now = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Local);
+
+        [Fact]
+        public void EnsurePasswordResetDeliverySucceeded_ThrowsForRejectedSendGridResponse()
+        {
+            using StringContent body = new StringContent("rejected");
+            Response response = new Response(HttpStatusCode.BadRequest, body, null);
+
+            PasswordResetDeliveryException error = Assert.Throws<PasswordResetDeliveryException>(
+                () => UserRepository.EnsurePasswordResetDeliverySucceeded(response));
+
+            Assert.Equal(HttpStatusCode.BadRequest, error.StatusCode);
+        }
+
+        [Fact]
+        public void EnsurePasswordResetDeliverySucceeded_AcceptsSuccessfulSendGridResponse()
+        {
+            using StringContent body = new StringContent("accepted");
+            Response response = new Response(HttpStatusCode.Accepted, body, null);
+
+            UserRepository.EnsurePasswordResetDeliverySucceeded(response);
+        }
 
         [Theory]
         [InlineData(1, true)]
