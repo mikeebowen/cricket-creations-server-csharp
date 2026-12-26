@@ -27,7 +27,7 @@
     },
     {
       "name": "CricketCreations: Frontend",
-      "type": "pwa-chrome",
+      "type": "chrome",
       "request": "launch",
       "preLaunchTask": "frontend: serve",
       "url": "http://localhost:8080",
