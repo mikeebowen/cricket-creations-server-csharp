@@ -343,3 +343,6 @@ wwwroot/
 logs/
 CricketCreations/Properties/**/*
 todo*
+
+# Old submodule checkouts are no longer part of the backend.
+/CricketCreations/clientapp/

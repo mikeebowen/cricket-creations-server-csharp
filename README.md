@@ -2,8 +2,8 @@
 
 An ASP.NET Core backend for a portfolio website and blog. It provides APIs for
 blog posts, editable pages, tags, user authentication, and image uploads, plus an
-XML sitemap. The Vue frontend lives in a separate Git submodule and is served
-by its own web server, which proxies backend requests.
+XML sitemap. The Vue frontend lives in a separate repository and runs on its
+own web server, which proxies backend requests.
 
 ## Technology and project layout
 
@@ -17,7 +17,7 @@ password-reset email.
 | [CricketCreationsRepository](./CricketCreationsRepository) | Data access, repository interfaces, and DTOs. |
 | [CricketCreationsDatabase](./CricketCreationsDatabase) | EF Core context, database entities, seed data, and migrations. |
 | [CricketCreations.Tests](./CricketCreations.Tests) | xUnit tests using Moq and Coverlet. |
-| [CricketCreations/clientapp](https://github.com/mikeebowen/cricket-creations-client) | Vue frontend maintained in a separate repository. |
+| [cricket-creations-client](https://github.com/mikeebowen/cricket-creations-client) | Independently checked-out Vue frontend. |
 
 Requests generally flow from controllers through services to repositories and the
 EF Core context. API models, repository DTOs, and database entities are separate
@@ -29,9 +29,8 @@ types. Dependency registration and the HTTP pipeline are configured in
 - .NET 10 SDK for backend development, builds, and tests.
 - A disposable local SQL Server database for running the application. SQL Server
   integration tests are optional and require an isolated SQL Server instance.
-- Git, including submodule support if working with the frontend.
-- Node.js and npm for building or developing the frontend, plus Nginx for the
-  supplied standalone frontend server configuration. Consult the
+- Git.
+- Node.js and npm for building or developing the frontend. Consult the
   [frontend repository](https://github.com/mikeebowen/cricket-creations-client)
   for its setup and compatibility requirements.
 
@@ -49,7 +48,7 @@ dotnet build CricketCreations.sln --configuration Release
 ```
 
 The build restores NuGet dependencies automatically. Backend builds, tests, and
-publishing do not require Node.js or an initialized `clientapp` submodule.
+publishing do not require Node.js or a frontend checkout.
 
 ### 2. Configure a local environment
 
@@ -110,36 +109,21 @@ initialized. It does not serve the SPA; run the frontend server separately.
 
 ### 4. Build and serve the frontend
 
-Initialize the submodule and build its assets from the repository root:
+Clone the frontend repository separately. In a second terminal:
 
 ```powershell
-git submodule update --init --recursive
-npm install --prefix CricketCreations/clientapp --legacy-peer-deps
-npm run build --prefix CricketCreations/clientapp
+git clone https://github.com/mikeebowen/cricket-creations-client.git
+Set-Location cricket-creations-client
+npm ci --legacy-peer-deps
+npm run serve
 ```
 
-On Linux, with Nginx installed, run the supplied local configuration in another
-terminal from the repository root:
-
-```bash
-mkdir -p CricketCreations/clientapp/node_modules/.cache/nginx
-nginx -p "$PWD/CricketCreations/clientapp/" \
-  -c "$PWD/deploy/frontend/nginx.conf" \
-  -g 'daemon off; pid node_modules/.cache/nginx/nginx.pid;'
-```
-
-Open `http://localhost:8080`. Nginx serves `clientapp/dist` and proxies `/api`,
-`/Images/`, and `/sitemap.xml` to the backend at `http://127.0.0.1:5000`,
-preserving the browser's host. Client-side routes fall back to `index.html`.
-The configuration is for local development: it binds only to loopback, uses
-HTTP, and expects the standard `/etc/nginx/mime.types` file. Set `SITE_BASE` to
-`http://localhost:8080` for locally generated password-reset links. Nginx uses
-the frontend's ignored `node_modules/.cache/nginx` directory for temporary files.
-
-The frontend's Vue development server is also available via `npm run serve
---prefix CricketCreations/clientapp`; its existing `/api` proxy targets port
-5000. Use the Nginx configuration above when testing the image and sitemap
-proxy routes as well.
+Open `http://localhost:8080`. The Vue development server proxies `/api`,
+`/Images/`, and `/sitemap.xml` to `http://localhost:5000`, preserving the
+browser's host. Client-side routes fall back to `index.html`. Set `SITE_BASE`
+to `http://localhost:8080` for locally generated password-reset links.
+See the frontend README for build instructions. This development server is not
+a production web server.
 
 ## API overview
 
@@ -268,7 +252,7 @@ Publish the backend independently:
 dotnet publish CricketCreations\CricketCreations.csproj --configuration Release --output .\artifacts\publish
 ```
 
-Build `clientapp` separately and deploy its `dist` directory to a separate web
+Build the frontend separately and deploy its `dist` directory to a separate web
 server. Configure that server to return `index.html` for SPA routes and proxy
 `/api`, `/Images/`, and `/sitemap.xml` to the backend. Preserve the public
 frontend `Host` header so image URLs and sitemap links point to the frontend.
@@ -277,7 +261,7 @@ TLS at the frontend server, proxy to the backend over HTTPS, and validate the
 backend certificate. If the backend host requires a particular `Host` header,
 configure it to accept the public frontend host before using this proxy setup.
 Set `SITE_BASE` to the public frontend HTTPS origin for password-reset links.
-The supplied Nginx configuration is a local HTTP example, not a production TLS
+The Vue development proxy is a local HTTP configuration, not a production TLS
 configuration.
 
 **Deployment transition:** provision and verify the separate frontend and its

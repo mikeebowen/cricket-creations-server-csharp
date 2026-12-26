@@ -13,8 +13,8 @@
 - Use constructor injection and existing interfaces. Register new dependencies in
   `CricketCreations/Startup.cs` with lifetimes compatible with their dependencies;
   never capture a scoped DbContext in a singleton.
-- Treat `CricketCreations/clientapp` as a separate Git submodule. Do not modify or
-  update its revision unless the task requires frontend changes.
+- Maintain the frontend in its separate repository; the backend does not track
+  a frontend submodule.
 
 ## C# standards
 

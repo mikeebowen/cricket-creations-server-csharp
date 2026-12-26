@@ -26,33 +26,10 @@
       }
     },
     {
-      "name": "CricketCreations: Frontend",
-      "type": "chrome",
-      "request": "launch",
-      "preLaunchTask": "frontend: serve",
-      "url": "http://localhost:8080",
-      "webRoot": "${workspaceFolder}/CricketCreations/clientapp",
-      "sourceMapPathOverrides": {
-        "webpack:///src/*": "${webRoot}/src/*",
-        "webpack:///./src/*": "${webRoot}/src/*",
-        "webpack:///./*": "${webRoot}/*"
-      }
-    },
-    {
       "name": ".NET Core Attach",
       "type": "coreclr",
       "request": "attach",
       "processId": "${command:pickProcess}"
-    }
-  ],
-  "compounds": [
-    {
-      "name": "CricketCreations: Full Stack",
-      "configurations": [
-        "CricketCreations: Backend",
-        "CricketCreations: Frontend"
-      ],
-      "stopAll": true
     }
   ]
 }
