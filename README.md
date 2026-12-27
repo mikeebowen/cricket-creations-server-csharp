@@ -66,6 +66,7 @@ those direct lookups.
 | `ADMIN_EMAIL` | Sending password-reset email | Sender email address configured with SendGrid. |
 | `ADMIN_NAME` | Sending password-reset email | Sender display name. |
 | `SITE_BASE` | Password-reset links | Frontend base URL used in reset emails, such as `http://localhost:8080`. |
+| `PUBLIC_SITE_ORIGIN` | API behind the Container Apps frontend proxy | Optional canonical HTTPS origin, for example `https://example.com`. See the Container Apps notes below before enabling it. |
 
 For a local SQL Server instance using Windows authentication:
 
@@ -285,6 +286,120 @@ Uploaded images are written beneath the process working directory's
 `wwwroot/Images`; rolling logs are written beneath `logs`. Ensure those paths are
 writable, and plan persistent storage and backups for uploads before relying on
 them across deployments or scaled-out instances.
+
+### Preparing for Azure Container Apps
+
+The proposed topology is one Container Apps environment with a public frontend
+app and an **internal-ingress-only** API app. The frontend image serves the Vue
+build and proxies `/api`, `/Images/`, and `/sitemap.xml` to the API's internal
+FQDN over HTTPS. Both apps can share the existing resource group; the existing
+Azure SQL Database remains a separate resource. Kubernetes and a third repository
+are not required. Container Apps infrastructure as code and deployment workflows
+have not yet been created.
+
+Build the API image from the backend repository root:
+
+```powershell
+docker build -t cricket-backend-local .
+```
+
+The image listens on port `8080`, runs as the .NET image's non-root user, and
+uses `/app` as its working directory. Configure the API's Container Apps target
+port as `8080` and its ingress as **internal**. The frontend image and its
+required proxy settings are described in the frontend README.
+
+Set `PUBLIC_SITE_ORIGIN` to the canonical apex HTTPS origin, without a path,
+query, fragment, or credentials. When set, the API treats requests as HTTPS and
+uses that fixed host for generated links, regardless of request headers. This is
+necessary because Container Apps terminates TLS and routes by the internal API
+hostname. **Only enable it when the API ingress is internal and all externally
+reachable routes enforce HTTPS**; otherwise direct HTTP requests would also be
+treated as secure. Do not expose the API through an environment-level public
+route. Without the setting, existing request-scheme and host behavior is unchanged.
+Set `SITE_BASE` separately to the appropriate public origin for password-reset
+emails. For staging, use a staging origin and do not send real users test emails.
+
+Before deploying:
+
+1. Copy the Azure SQL database for isolated testing, restrict access, and
+   sanitize sensitive data and email addresses. Startup **automatically applies
+   EF migrations**, including when starting a new replica or revision. Review
+   migrations and rehearse them against the copy before connecting to production.
+   The production SQL account needs appropriate migration permissions; coordinate
+   schema compatibility and backups with the running App Service.
+2. Verify SQL networking and firewall rules for the Container Apps environment;
+   resource-group membership alone does not grant network access. Store
+   `DB_CONNECTION_STRING`, `JWT_SECRET`, and `EMAIL_API_KEY` as Container Apps
+   secrets or Key Vault references, never in images or source control. Configure
+   the other variables in the table above. Keep the production JWT secret stable
+   if existing sessions should survive the transition.
+3. The current editor embeds its images in database content, but the API also
+   retains a file-upload endpoint. Check the existing App Service's
+   `wwwroot/Images`, stored content for `/Images/` references, and any external
+   API consumers before deciding whether files must be copied. If that endpoint
+   must remain durable, mount persistent shared storage at `/app/wwwroot/Images`,
+   verify write permissions for the non-root user, back it up, and migrate any
+   existing files. Container filesystems are ephemeral; no persistent mount is
+   configured by the Dockerfile. Existing rolling logs under `/app/logs` are
+   also ephemeral and are not automatically collected by Container Apps.
+4. The password-reset queue is in memory. Restarts, scaling, and scale-to-zero
+   can lose queued work; one minimum replica reduces idle shutdown but does not
+   provide durability. Decide whether this is acceptable or replace it with a
+   durable queue before relying on reset emails.
+5. Test the public frontend and internal API together on the staging domain:
+   client-side routes, sitemap URLs, login, reset email, content, and any image
+   uploads. Use synthetic data, not the live database. Verify container logs,
+   health probes, restart behavior, and backups.
+6. Plan apex and `www` domain bindings, TLS certificates and Namecheap DNS
+   records using the [Container Apps custom-domain instructions](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates).
+   Test certificate validation and renewal; managed-certificate requirements can
+   affect when DNS must change. The apex commonly uses an A record and `www` a
+   CNAME plus domain-verification TXT records. Do not assume one IP change is
+   sufficient for both names.
+7. Before cutover, back up production, review schema compatibility with both
+   app versions, and switch the tested API configuration from the isolated copy
+   to production deliberately. The copy does not stay synchronized. Test using
+   the production database only under an agreed change window; coordinate writes
+   and rollback. Keep the old App Service until DNS, TLS, content and monitoring
+   are verified, and ensure the old application can still use the migrated
+   schema before counting on it as a rollback.
+
+The frontend currently uses Vue 2, which is end-of-life, and its locked
+dependencies report security advisories during image builds. Assess and address
+the applicable production risks separately before exposing the new deployment.
+
+#### Checking for file-based images
+
+In the existing App Service, use the portal's **Advanced Tools** (Kudu) to
+inspect the application's working directory and its `wwwroot/Images` folder.
+The deployment layout can vary; do not delete or move files during inspection.
+If the directory is absent, also check any configured mounts or older deployment
+locations. Ask known API consumers whether they call `POST /api/image`.
+
+To check the known content columns without returning their contents, an
+authorized operator can run this read-only query on the isolated database copy:
+
+```sql
+SELECT 'Page.Content' AS Location, COUNT(*) AS MatchingRows
+FROM dbo.Page
+WHERE Content COLLATE Latin1_General_100_CI_AS LIKE N'%/images/%'
+UNION ALL
+SELECT 'BlogPost.Content', COUNT(*)
+FROM dbo.BlogPost
+WHERE Content COLLATE Latin1_General_100_CI_AS LIKE N'%/images/%'
+UNION ALL
+SELECT 'BlogPost.Image', COUNT(*)
+FROM dbo.BlogPost
+WHERE Image COLLATE Latin1_General_100_CI_AS LIKE N'%/images/%'
+UNION ALL
+SELECT 'User.Avatar', COUNT(*)
+FROM dbo.[User]
+WHERE Avatar COLLATE Latin1_General_100_CI_AS LIKE N'%/images/%';
+```
+
+Zero counts do not prove the upload endpoint is unused: external references,
+different URL formats, and files created after the copy can be missed. Repeat
+the relevant checks at cutover and retain backups.
 
 ## Troubleshooting
 

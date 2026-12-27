@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
@@ -13,6 +14,7 @@ using System.Threading.Tasks;
 using CricketCreations.Controllers;
 using CricketCreations.interfaces;
 using CricketCreations.Interfaces;
+using CricketCreations.Middleware;
 using CricketCreations.Models;
 using CricketCreations.Services;
 using CricketCreationsRepository.Interfaces;
@@ -46,6 +48,7 @@ namespace CricketCreations.Tests
             SetEnvironment("TOKEN_EXPIRATION_IN_MINUTES", "15");
             SetEnvironment("ASPNETCORE_ENVIRONMENT", "Development");
             SetEnvironment("DB_CONNECTION_STRING", "Server=localhost;Database=CoverageTests;Integrated Security=true;TrustServerCertificate=true");
+            SetEnvironment("PUBLIC_SITE_ORIGIN", null);
         }
 
         [Fact]
@@ -158,9 +161,12 @@ namespace CricketCreations.Tests
                 descriptor.ServiceType == serviceType && descriptor.Lifetime == ServiceLifetime.Scoped));
         }
 
-        [Fact]
-        public async Task Startup_PipelineServesImagesAndApiRoutesButNotSpaFiles()
+        [Theory]
+        [InlineData(null)]
+        [InlineData("https://example.test")]
+        public async Task Startup_PipelineServesImagesAndApiRoutesButNotSpaFiles(string publicOrigin)
         {
+            SetEnvironment("PUBLIC_SITE_ORIGIN", publicOrigin);
             string webRoot = Path.Combine(_directory, "wwwroot");
             string imagePath = Path.Combine(webRoot, "Images");
             Directory.CreateDirectory(imagePath);
@@ -180,15 +186,21 @@ namespace CricketCreations.Tests
             builder.Services.AddSingleton(sitemap.Object);
             builder.Services.AddSingleton(Mock.Of<IUserService>());
             builder.Services.AddSingleton(Mock.Of<ILoggerService>());
+            builder.Services.AddSingleton<IImageService, ImageService>();
             PasswordResetQueue queue = new PasswordResetQueue();
             builder.Services.AddSingleton(queue);
-            builder.Services.AddAuthentication();
+            builder.Services.AddTokenAuthentication(builder.Configuration);
             builder.Services.AddAuthorization();
             builder.Services.AddControllers();
             await using WebApplication app = builder.Build();
             Startup.ConfigurePipeline(app, app.Environment, app.Lifetime);
             await app.StartAsync();
             using HttpClient client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+            if (publicOrigin != null)
+            {
+                client.DefaultRequestHeaders.Host = "other.test";
+                client.DefaultRequestHeaders.Add("X-Forwarded-Host", "untrusted.test");
+            }
 
             try
             {
@@ -199,7 +211,17 @@ namespace CricketCreations.Tests
                 }
 
                 Assert.Equal("image", await client.GetStringAsync("/Images/test.png"));
-                Assert.Contains(client.BaseAddress + "blog", await client.GetStringAsync("/sitemap.xml"));
+                string expectedOrigin = publicOrigin ?? client.BaseAddress.ToString().TrimEnd('/');
+                Assert.Contains(expectedOrigin + "/blog", await client.GetStringAsync("/sitemap.xml"));
+                UserDTO user = new UserDTO { Id = 42, UserName = "reader", Email = "reader@example.test", Name = "Test", Surname = "Reader" };
+                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", new JwtService().GenerateSecurityToken(user));
+                using MultipartFormDataContent upload = new MultipartFormDataContent();
+                upload.Add(new ByteArrayContent(Encoding.UTF8.GetBytes("image")), "file", "test.png");
+                using HttpResponseMessage uploadResponse = await client.PostAsync("/api/image", upload);
+                uploadResponse.EnsureSuccessStatusCode();
+                Dictionary<string, string> result = await uploadResponse.Content.ReadFromJsonAsync<Dictionary<string, string>>();
+                string expectedHost = publicOrigin == null ? client.BaseAddress.Authority : "example.test";
+                Assert.StartsWith("//" + expectedHost + "/Images/", result["location"]);
                 using HttpResponseMessage apiResponse = await client.PostAsJsonAsync(
                     "/api/user/set-reset-code", new PasswordReset { EmailAddress = "reader@example.test" });
                 Assert.Equal(HttpStatusCode.OK, apiResponse.StatusCode);
@@ -209,6 +231,21 @@ namespace CricketCreations.Tests
             {
                 await app.StopAsync();
             }
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("http://example.test")]
+        [InlineData("https://example.test/path")]
+        [InlineData("https://example.test?query=value")]
+        [InlineData("https://user@example.test")]
+        public async Task Startup_RejectsInvalidPublicOrigin(string publicOrigin)
+        {
+            SetEnvironment("PUBLIC_SITE_ORIGIN", publicOrigin);
+            WebApplicationBuilder builder = WebApplication.CreateBuilder();
+            await using WebApplication app = builder.Build();
+
+            Assert.Throws<InvalidOperationException>(() => Startup.ConfigurePipeline(app, app.Environment, app.Lifetime));
         }
 
         [Theory]

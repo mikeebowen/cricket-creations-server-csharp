@@ -9,6 +9,7 @@ using CricketCreationsRepository.Interfaces;
 using CricketCreationsRepository.Repositories;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -94,12 +95,33 @@ namespace CricketCreations
         /// <param name="lifetime">The application lifetime used to release the image file provider.</param>
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env, CricketCreationsContext cricketCreationsContext, IHostApplicationLifetime lifetime)
         {
-            cricketCreationsContext.Database.Migrate();
             ConfigurePipeline(app, env, lifetime);
+            cricketCreationsContext.Database.Migrate();
         }
 
         internal static void ConfigurePipeline(IApplicationBuilder app, IWebHostEnvironment env, IHostApplicationLifetime lifetime)
         {
+            string publicSiteOrigin = Environment.GetEnvironmentVariable("PUBLIC_SITE_ORIGIN");
+            if (publicSiteOrigin != null)
+            {
+                if (!Uri.TryCreate(publicSiteOrigin, UriKind.Absolute, out Uri publicUri)
+                    || publicUri.Scheme != Uri.UriSchemeHttps
+                    || publicUri.AbsolutePath != "/"
+                    || publicUri.UserInfo.Length != 0
+                    || publicUri.Query.Length != 0
+                    || publicUri.Fragment.Length != 0)
+                {
+                    throw new InvalidOperationException("PUBLIC_SITE_ORIGIN must be an HTTPS origin without a path, user info, query, or fragment.");
+                }
+
+                app.Use((context, next) =>
+                {
+                    context.Request.Scheme = publicUri.Scheme;
+                    context.Request.Host = HostString.FromUriComponent(publicUri.Authority);
+                    return next();
+                });
+            }
+
             if (env.IsDevelopment())
             {
                 app.UseDeveloperExceptionPage();
