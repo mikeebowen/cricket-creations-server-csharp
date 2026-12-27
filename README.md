@@ -67,6 +67,7 @@ those direct lookups.
 | `ADMIN_NAME` | Sending password-reset email | Sender display name. |
 | `SITE_BASE` | Password-reset links | Frontend base URL used in reset emails, such as `http://localhost:8080`. |
 | `PUBLIC_SITE_ORIGIN` | API behind the Container Apps frontend proxy | Optional canonical HTTPS origin, for example `https://example.com`. See the Container Apps notes below before enabling it. |
+| `TRUSTED_PROXY_ADDRESSES` | API behind trusted proxies | Comma-separated IP addresses or CIDR networks of the API's verified immediate proxies. Configure together with `PUBLIC_SITE_ORIGIN`. |
 
 For a local SQL Server instance using Windows authentication:
 
@@ -309,13 +310,30 @@ port as `8080` and its ingress as **internal**. The frontend image and its
 required proxy settings are described in the frontend README.
 
 Set `PUBLIC_SITE_ORIGIN` to the canonical apex HTTPS origin, without a path,
-query, fragment, or credentials. When set, the API treats requests as HTTPS and
-uses that fixed host for generated links, regardless of request headers. This is
-necessary because Container Apps terminates TLS and routes by the internal API
-hostname. **Only enable it when the API ingress is internal and all externally
-reachable routes enforce HTTPS**; otherwise direct HTTP requests would also be
-treated as secure. Do not expose the API through an environment-level public
-route. Without the setting, existing request-scheme and host behavior is unchanged.
+query, fragment, or credentials. It supplies the fixed host for generated links,
+regardless of request headers, and sets the HTTPS redirect port. Set
+`TRUSTED_PROXY_ADDRESSES` to a comma-separated list of the verified **immediate
+proxy** IP addresses or CIDR networks reaching the API (for example
+`192.0.2.10,2001:db8:1234::/64`; these are illustrative, not Azure addresses).
+The API processes only the last `X-Forwarded-Proto` value from those peers,
+before HTTPS redirection. It does not trust forwarded host or client-IP headers.
+Both settings are required together; an unset or invalid proxy list causes
+startup to fail. Do not enable `ASPNETCORE_FORWARDEDHEADERS_ENABLED`: its unrestricted
+proxy configuration conflicts with this explicit trust configuration.
+
+The frontend strips incoming `Forwarded`, `X-Forwarded-For`,
+`X-Forwarded-Host`, and `X-Forwarded-Proto` headers and uses HTTPS to the API's
+internal Container Apps ingress, which sets its own `X-Forwarded-Proto`. Verify
+the actual API-side ingress peer addresses and the exclusivity of any trusted
+network in the deployed environment before configuring them; do not guess an
+Azure subnet or trust a network containing untrusted clients. Review the list
+when networking changes. Keep API ingress **internal** and enforce HTTPS at the
+public frontend ingress; the API-side forwarded scheme represents the
+frontend-to-API hop, not independently the original browser connection. Do not
+expose the API through an environment-level public route. Without either setting, existing request-scheme and host behavior is
+unchanged, except that unrestricted automatic forwarded-header handling is
+rejected.
+
 Set `SITE_BASE` separately to the appropriate public origin for password-reset
 emails. For staging, use a staging origin and do not send real users test emails.
 

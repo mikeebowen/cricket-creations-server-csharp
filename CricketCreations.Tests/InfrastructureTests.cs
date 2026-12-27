@@ -49,6 +49,8 @@ namespace CricketCreations.Tests
             SetEnvironment("ASPNETCORE_ENVIRONMENT", "Development");
             SetEnvironment("DB_CONNECTION_STRING", "Server=localhost;Database=CoverageTests;Integrated Security=true;TrustServerCertificate=true");
             SetEnvironment("PUBLIC_SITE_ORIGIN", null);
+            SetEnvironment("TRUSTED_PROXY_ADDRESSES", null);
+            SetEnvironment("ASPNETCORE_FORWARDEDHEADERS_ENABLED", null);
         }
 
         [Fact]
@@ -167,6 +169,11 @@ namespace CricketCreations.Tests
         public async Task Startup_PipelineServesImagesAndApiRoutesButNotSpaFiles(string publicOrigin)
         {
             SetEnvironment("PUBLIC_SITE_ORIGIN", publicOrigin);
+            if (publicOrigin != null)
+            {
+                SetEnvironment("TRUSTED_PROXY_ADDRESSES", "127.0.0.1");
+            }
+
             string webRoot = Path.Combine(_directory, "wwwroot");
             string imagePath = Path.Combine(webRoot, "Images");
             Directory.CreateDirectory(imagePath);
@@ -200,6 +207,7 @@ namespace CricketCreations.Tests
             {
                 client.DefaultRequestHeaders.Host = "other.test";
                 client.DefaultRequestHeaders.Add("X-Forwarded-Host", "untrusted.test");
+                client.DefaultRequestHeaders.Add("X-Forwarded-Proto", "https");
             }
 
             try
@@ -246,6 +254,97 @@ namespace CricketCreations.Tests
             await using WebApplication app = builder.Build();
 
             Assert.Throws<InvalidOperationException>(() => Startup.ConfigurePipeline(app, app.Environment, app.Lifetime));
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("127.0.0.1,")]
+        [InlineData("not-an-address")]
+        [InlineData("0.0.0.0")]
+        [InlineData("0.0.0.0/0")]
+        [InlineData("::/0")]
+        public async Task Startup_RejectsMissingOrInvalidProxyAddresses(string trustedProxies)
+        {
+            SetEnvironment("PUBLIC_SITE_ORIGIN", "https://example.test");
+            SetEnvironment("TRUSTED_PROXY_ADDRESSES", trustedProxies);
+            WebApplicationBuilder builder = WebApplication.CreateBuilder();
+            await using WebApplication app = builder.Build();
+
+            Assert.Throws<InvalidOperationException>(() => Startup.ConfigurePipeline(app, app.Environment, app.Lifetime));
+        }
+
+        [Fact]
+        public async Task Startup_RequiresPublicOriginWithExplicitProxyTrust()
+        {
+            SetEnvironment("TRUSTED_PROXY_ADDRESSES", "127.0.0.1");
+            WebApplicationBuilder builder = WebApplication.CreateBuilder();
+            await using WebApplication app = builder.Build();
+
+            Assert.Throws<InvalidOperationException>(() => Startup.ConfigurePipeline(app, app.Environment, app.Lifetime));
+        }
+
+        [Theory]
+        [InlineData(null, null)]
+        [InlineData("https://example.test", "127.0.0.1")]
+        public async Task Startup_RejectsUnrestrictedForwardedHeaders(string publicOrigin, string trustedProxies)
+        {
+            SetEnvironment("PUBLIC_SITE_ORIGIN", publicOrigin);
+            SetEnvironment("TRUSTED_PROXY_ADDRESSES", trustedProxies);
+            SetEnvironment("ASPNETCORE_FORWARDEDHEADERS_ENABLED", "true");
+            WebApplicationBuilder builder = WebApplication.CreateBuilder();
+            await using WebApplication app = builder.Build();
+
+            Assert.Throws<InvalidOperationException>(() => Startup.ConfigurePipeline(app, app.Environment, app.Lifetime));
+        }
+
+        [Theory]
+        [InlineData("https://example.test", "127.0.0.1", "https", HttpStatusCode.OK)]
+        [InlineData("https://example.test", "127.0.0.0/8,::1", "https", HttpStatusCode.OK)]
+        [InlineData("https://example.test", "127.0.0.1", "http,https", HttpStatusCode.OK)]
+        [InlineData("https://example.test", "127.0.0.1", "https,http", HttpStatusCode.TemporaryRedirect)]
+        [InlineData("https://example.test", "127.0.0.2", "https", HttpStatusCode.TemporaryRedirect)]
+        [InlineData("https://example.test:8443", "127.0.0.2", "https", HttpStatusCode.TemporaryRedirect)]
+        public async Task Startup_OnlyTrustsHttpsSchemeFromConfiguredImmediateProxy(string publicOrigin, string trustedProxies, string forwardedProto, HttpStatusCode expectedStatus)
+        {
+            SetEnvironment("PUBLIC_SITE_ORIGIN", publicOrigin);
+            SetEnvironment("TRUSTED_PROXY_ADDRESSES", trustedProxies);
+            Mock<ISitemapService> sitemap = new Mock<ISitemapService>();
+            sitemap.Setup(value => value.GetSiteMap()).Returns(new List<SitemapUrl>());
+            WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
+            {
+                EnvironmentName = "Production",
+                ContentRootPath = _directory,
+                ApplicationName = typeof(Startup).Assembly.GetName().Name,
+            });
+            builder.WebHost.UseUrls("http://127.0.0.1:0");
+            new Startup(builder.Configuration).ConfigureServices(builder.Services);
+            builder.Services.AddSingleton(sitemap.Object);
+            await using WebApplication app = builder.Build();
+            Startup.ConfigurePipeline(app, app.Environment, app.Lifetime);
+            await app.StartAsync();
+            using HttpClient client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { BaseAddress = new Uri(app.Urls.Single()) };
+            client.DefaultRequestHeaders.Host = "untrusted.test";
+            client.DefaultRequestHeaders.Add("X-Forwarded-Host", "attacker.test");
+            client.DefaultRequestHeaders.Add("X-Forwarded-Proto", forwardedProto);
+
+            try
+            {
+                using HttpResponseMessage response = await client.GetAsync("/sitemap.xml?test=1");
+                Assert.Equal(expectedStatus, response.StatusCode);
+                if (expectedStatus == HttpStatusCode.OK)
+                {
+                    Assert.Contains(publicOrigin + "/blog", await response.Content.ReadAsStringAsync());
+                }
+                else
+                {
+                    Assert.Equal(publicOrigin + "/sitemap.xml?test=1", response.Headers.Location.ToString());
+                }
+            }
+            finally
+            {
+                await app.StopAsync();
+            }
         }
 
         [Theory]

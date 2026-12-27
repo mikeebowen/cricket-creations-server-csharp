@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Net;
 using CricketCreations.interfaces;
 using CricketCreations.Interfaces;
 using CricketCreations.Middleware;
@@ -10,6 +11,7 @@ using CricketCreationsRepository.Repositories;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -46,6 +48,12 @@ namespace CricketCreations
         /// <param name="services">The service collection to configure.</param>
         public void ConfigureServices(IServiceCollection services)
         {
+            Uri publicUri = GetPublicSiteOrigin();
+            if (publicUri != null)
+            {
+                services.AddHttpsRedirection(options => options.HttpsPort = publicUri.Port);
+            }
+
             // string dbConnectionString = Environment.GetEnvironmentVariable("DB_CONNECTION_STRING");
             // services.AddDbContext<CricketCreationsContext>(opt => opt.UseSqlServer(dbConnectionString));
             services.AddControllers();
@@ -101,22 +109,55 @@ namespace CricketCreations
 
         internal static void ConfigurePipeline(IApplicationBuilder app, IWebHostEnvironment env, IHostApplicationLifetime lifetime)
         {
-            string publicSiteOrigin = Environment.GetEnvironmentVariable("PUBLIC_SITE_ORIGIN");
-            if (publicSiteOrigin != null)
+            Uri publicUri = GetPublicSiteOrigin();
+            string trustedProxies = Environment.GetEnvironmentVariable("TRUSTED_PROXY_ADDRESSES");
+            if (string.Equals(Environment.GetEnvironmentVariable("ASPNETCORE_FORWARDEDHEADERS_ENABLED"), "true", StringComparison.OrdinalIgnoreCase))
             {
-                if (!Uri.TryCreate(publicSiteOrigin, UriKind.Absolute, out Uri publicUri)
-                    || publicUri.Scheme != Uri.UriSchemeHttps
-                    || publicUri.AbsolutePath != "/"
-                    || publicUri.UserInfo.Length != 0
-                    || publicUri.Query.Length != 0
-                    || publicUri.Fragment.Length != 0)
+                throw new InvalidOperationException("ASPNETCORE_FORWARDEDHEADERS_ENABLED must not be enabled; configure trusted proxy addresses explicitly.");
+            }
+
+            if (publicUri != null && trustedProxies == null)
+            {
+                throw new InvalidOperationException("TRUSTED_PROXY_ADDRESSES is required when PUBLIC_SITE_ORIGIN is set.");
+            }
+
+            if (publicUri == null && trustedProxies != null)
+            {
+                throw new InvalidOperationException("PUBLIC_SITE_ORIGIN is required when TRUSTED_PROXY_ADDRESSES is set.");
+            }
+
+            if (trustedProxies != null)
+            {
+                ForwardedHeadersOptions options = new ForwardedHeadersOptions
                 {
-                    throw new InvalidOperationException("PUBLIC_SITE_ORIGIN must be an HTTPS origin without a path, user info, query, or fragment.");
+                    ForwardedHeaders = ForwardedHeaders.XForwardedProto,
+                    ForwardLimit = 1,
+                };
+                options.KnownProxies.Clear();
+                options.KnownIPNetworks.Clear();
+                foreach (string entry in trustedProxies.Split(',', StringSplitOptions.TrimEntries))
+                {
+                    if (IPAddress.TryParse(entry, out IPAddress address) && !address.Equals(IPAddress.Any) && !address.Equals(IPAddress.IPv6Any))
+                    {
+                        options.KnownProxies.Add(address);
+                    }
+                    else if (System.Net.IPNetwork.TryParse(entry, out System.Net.IPNetwork network) && network.PrefixLength > 0)
+                    {
+                        options.KnownIPNetworks.Add(network);
+                    }
+                    else
+                    {
+                        throw new InvalidOperationException("TRUSTED_PROXY_ADDRESSES must contain explicit IP addresses or nonzero-prefix CIDR networks.");
+                    }
                 }
 
+                app.UseForwardedHeaders(options);
+            }
+
+            if (publicUri != null)
+            {
                 app.Use((context, next) =>
                 {
-                    context.Request.Scheme = publicUri.Scheme;
                     context.Request.Host = HostString.FromUriComponent(publicUri.Authority);
                     return next();
                 });
@@ -149,6 +190,27 @@ namespace CricketCreations
             {
                 endpoints.MapControllers();
             });
+        }
+
+        private static Uri GetPublicSiteOrigin()
+        {
+            string publicSiteOrigin = Environment.GetEnvironmentVariable("PUBLIC_SITE_ORIGIN");
+            if (publicSiteOrigin == null)
+            {
+                return null;
+            }
+
+            if (!Uri.TryCreate(publicSiteOrigin, UriKind.Absolute, out Uri publicUri)
+                || publicUri.Scheme != Uri.UriSchemeHttps
+                || publicUri.AbsolutePath != "/"
+                || publicUri.UserInfo.Length != 0
+                || publicUri.Query.Length != 0
+                || publicUri.Fragment.Length != 0)
+            {
+                throw new InvalidOperationException("PUBLIC_SITE_ORIGIN must be an HTTPS origin without a path, user info, query, or fragment.");
+            }
+
+            return publicUri;
         }
     }
 }
